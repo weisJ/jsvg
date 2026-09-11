@@ -124,10 +124,9 @@ public final class ShapeRenderer {
                 case STROKE:
                     PaintShape strokeShape = null;
                     Shape shape = paintShape.shape;
-                    if (vectorEffects.contains(VectorEffect.NonScalingStroke)
-                            && !vectorEffects.contains(VectorEffect.NonScalingSize)) {
-                        Shape stroked = VectorEffect.applyNonScalingStroke(
-                                output, phaseContext, shapePaintContext.stroke, paintShape.shape);
+                    if (VectorEffect.shouldApplyNonScalingStroke(vectorEffects)) {
+                        Shape stroked = VectorEffect.nonScalingStrokeShape(shapePaintContext.vectorEffects,
+                                output.transform(), phaseContext, shapePaintContext.stroke, paintShape.shape);
                         strokeShape = new PaintShape(stroked, stroked.getBounds2D());
                     }
                     ShapeRenderer.renderShapeStroke(phaseContext, output,
