@@ -4,6 +4,7 @@ jsvg/src/test/resources/**/tmp.svg
 .ai
 .junie
 .sonar
+docs
 tools
 
 # Linting
