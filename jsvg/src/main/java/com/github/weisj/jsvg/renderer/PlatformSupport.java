@@ -22,16 +22,11 @@
 package com.github.weisj.jsvg.renderer;
 
 import java.awt.*;
-import java.awt.font.TextAttribute;
 import java.awt.image.ImageObserver;
 import java.awt.image.ImageProducer;
-import java.util.Map;
 
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import com.github.weisj.jsvg.attributes.font.SVGFont;
 
 public interface PlatformSupport {
 
@@ -52,29 +47,6 @@ public interface PlatformSupport {
     @Nullable
     @Deprecated
     TargetSurface targetSurface();
-
-    default float fontSize() {
-        return SVGFont.defaultFontSize();
-    }
-
-    default @NotNull String fontFamily() {
-        return SVGFont.defaultFontFamily();
-    }
-
-    @ApiStatus.Experimental
-    interface FontLoader {
-        /**
-         * Custom font for a CSS-canonicalized family, or null to use the platform font.
-         * Custom fonts are cached per font loader instance.
-         */
-        @Nullable
-        Font customFont(@NotNull String family, @NotNull Map<@NotNull TextAttribute, Object> attributes);
-    }
-
-    @ApiStatus.Experimental
-    default @Nullable FontLoader fontLoader() {
-        return null;
-    }
 
     default @NotNull Image createImage(@NotNull ImageProducer imageProducer) {
         return Toolkit.getDefaultToolkit().createImage(imageProducer);
