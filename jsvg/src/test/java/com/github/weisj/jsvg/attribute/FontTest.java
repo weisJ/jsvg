@@ -116,18 +116,50 @@ class FontTest {
     }
 
     @Test
+    void customFontReceivesWeightAndStyle() {
+        float[] queriedWeight = new float[1];
+        boolean[] queriedItalic = new boolean[1];
+        Font stub = new Font(Font.DIALOG, Font.PLAIN, 1);
+        FontLoader loader = (family, attributes) -> {
+            queriedWeight[0] = ((Number) attributes.get(FontLoader.Attribute.CSS_WEIGHT)).floatValue();
+            queriedItalic[0] = TextAttribute.POSTURE_OBLIQUE.equals(attributes.get(TextAttribute.POSTURE))
+                    || attributes.containsKey(TextAttribute.TRANSFORM);
+            return stub;
+        };
+
+        FontResolver.resolveWithoutCache(createFontSpec(
+                entry("font-family", "NoSuchFamily")), MEASURE_CONTEXT, SVGFont.defaultFontFamily(), loader);
+        Assertions.assertEquals(400f, queriedWeight[0]);
+        Assertions.assertFalse(queriedItalic[0]);
+
+        FontResolver.resolveWithoutCache(createFontSpec(
+                entry("font-family", "NoSuchFamily"),
+                entry("font-weight", "bold"),
+                entry("font-style", "italic")), MEASURE_CONTEXT, SVGFont.defaultFontFamily(), loader);
+        Assertions.assertEquals(700f, queriedWeight[0]);
+        Assertions.assertTrue(queriedItalic[0]);
+
+        FontResolver.resolveWithoutCache(createFontSpec(
+                entry("font-family", "NoSuchFamily"),
+                entry("font-weight", "600"),
+                entry("font-style", "oblique")), MEASURE_CONTEXT, SVGFont.defaultFontFamily(), loader);
+        Assertions.assertEquals(600f, queriedWeight[0]);
+        Assertions.assertTrue(queriedItalic[0]);
+    }
+
+    @Test
     void unquotedFamilyNameKeepsIntegers() {
-        PlatformSupport support = getSupport();
+        FontLoader loader = getFontLoader();
 
         // Not a valid <custom-ident>+ sequence, but emitted by SVG generators (e.g. ECharts)
         FontResolver.resolveWithoutCache(createFontSpec(
                 entry("font-family", "Frutiger LT Com 47 Light Cn"),
-                entry("font-size", "12")), MEASURE_CONTEXT, support);
+                entry("font-size", "12")), MEASURE_CONTEXT, SVGFont.defaultFontFamily(), loader);
         Assertions.assertEquals("frutiger lt com 47 light cn", queriedFontFamily);
 
         FontResolver.resolveWithoutCache(createFontSpec(
                 entry("font-family", "Univers 45Light"),
-                entry("font-size", "12")), MEASURE_CONTEXT, support);
+                entry("font-size", "12")), MEASURE_CONTEXT, SVGFont.defaultFontFamily(), loader);
         Assertions.assertEquals("univers 45light", queriedFontFamily);
     }
 
