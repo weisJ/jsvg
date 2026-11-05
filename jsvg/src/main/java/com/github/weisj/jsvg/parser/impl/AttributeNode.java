@@ -56,6 +56,7 @@ import com.github.weisj.jsvg.nodes.Mask;
 import com.github.weisj.jsvg.nodes.SVGNode;
 import com.github.weisj.jsvg.nodes.filter.Filter;
 import com.github.weisj.jsvg.nodes.prototype.spec.Category;
+import com.github.weisj.jsvg.nodes.prototype.spec.NodeSpec;
 import com.github.weisj.jsvg.paint.SVGPaint;
 import com.github.weisj.jsvg.parser.css.data.ComponentValue;
 import com.github.weisj.jsvg.parser.css.data.Declaration;
@@ -246,10 +247,8 @@ public final class AttributeNode {
             @Nullable String value, ElementRelation relation) {
         T e = getElementByUrl(type, value);
         if (e == null) return null;
-        for (Category cat : Category.elementCategoriesOf(e).value()) {
-            if (cat == category) return recordIndirectChild(e, value, relation);
-        }
-        return null;
+        SVGNode node = (SVGNode) e;
+        return NodeSpec.of(node).hasCategory(node, category) ? recordIndirectChild(e, value, relation) : null;
     }
 
     public @NotNull Map<String, String> declaredAttributes() {
