@@ -26,6 +26,7 @@ import java.util.ServiceLoader;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
+import aQute.bnd.annotation.Resolution;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +35,7 @@ import com.github.weisj.jsvg.logging.Logger;
 
 import aQute.bnd.annotation.spi.ServiceConsumer;
 
-@ServiceConsumer(value = LogManager.class)
+@ServiceConsumer(value = LogManager.class, resolution = Resolution.OPTIONAL)
 @SuppressWarnings("SameNameButDifferent")
 public final class LogManagerImpl {
     private static final @NotNull LogManager logManager;
