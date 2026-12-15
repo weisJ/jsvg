@@ -59,6 +59,14 @@ class MaskTest {
     }
 
     @Test
+    void testMaskOverExistingContent() {
+        // A masked element with an opaque gradient must blend with, not overwrite, content below it.
+        assertEquals(SUCCESS, compareImages(new CompareInfo(
+                expected(new PathImageSource("mask/maskOverContent_ref.svg"), RenderType.JSVG),
+                actual(new PathImageSource("mask/maskOverContent.svg"), RenderType.JSVG))));
+    }
+
+    @Test
     void testOverlapping() {
         assertEquals(SUCCESS, compareImages("mask/overlapping.svg"));
     }
