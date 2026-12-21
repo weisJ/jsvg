@@ -485,21 +485,7 @@ public final class Lexer {
         Matcher matcher = NUMBER_PATTERN.matcher(str);
         if (!matcher.matches())
             throw new ParserException();
-        String sign = matcher.group("s") != null ? matcher.group("s") : "";
-        String integer = matcher.group("i") != null ? matcher.group("i") : "";
-        String fraction = matcher.group("f") != null ? matcher.group("f") : "";
-        String exponentSign = matcher.group("t") != null ? matcher.group("t") : "";
-        String exponent = matcher.group("e") != null ? matcher.group("e") : "";
-
-        int s = sign.equals("-") ? -1 : 1; // sign of the number
-        long i = integer.isEmpty() ? 0 : Long.parseUnsignedLong(integer); // integer part
-        // fractional part as integer
-        long f = fraction.isEmpty() ? 0 : Long.parseUnsignedLong(fraction.replaceFirst("^0+", ""));
-        int d = fraction.length(); // number of fractional digits
-        int t = exponentSign.equals("-") ? -1 : 1; // exponent sign
-        long e = exponent.isEmpty() ? 0 : Long.parseUnsignedLong(exponent); // exponent
-
-        return (float) (s * (i + f * Math.pow(10, -d)) * Math.pow(10, t * e));
+        return (float) Double.parseDouble(str);
     }
 
     private static boolean equalsIgnoreCaseAscii(@NotNull String a, @NotNull String b) {
