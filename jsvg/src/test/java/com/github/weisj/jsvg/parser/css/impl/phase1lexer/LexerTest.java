@@ -75,4 +75,12 @@ class LexerTest {
         assertEquals(List.of(new Token.Function("rgb")), tokens("rgb("));
         assertEquals(List.of(new Token.Function("urls")), tokens("urls(")); // any ident + '(' is a function
     }
+
+    @Test
+    void numberWithAllZeroFraction() {
+        // Graphviz writes font-size="14.00"; an all-zero fraction must parse as a number token, not throw.
+        assertEquals(List.of(new Token.Number(14f, Token.NumericType.NUMBER)), tokens("14.00"));
+        assertEquals(List.of(new Token.Number(0f, Token.NumericType.NUMBER)), tokens("0.000"));
+        assertEquals(List.of(new Token.Dimension(14f, Token.NumericType.NUMBER, "px")), tokens("14.00px"));
+    }
 }
