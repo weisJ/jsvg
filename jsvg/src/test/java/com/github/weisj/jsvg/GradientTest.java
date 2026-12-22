@@ -26,8 +26,20 @@ import static com.github.weisj.jsvg.ImageComparison.compareImages;
 import static com.github.weisj.jsvg.ImageComparison.renderJsvg;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
+
+import com.github.weisj.jsvg.parser.LoaderContext;
+import com.github.weisj.jsvg.parser.SVGLoader;
+import com.github.weisj.jsvg.view.ViewBox;
 
 class GradientTest {
 
@@ -47,5 +59,46 @@ class GradientTest {
     @Test
     void radialGradientOutOfMemory() {
         assertDoesNotThrow(() -> renderJsvg("gradient/bad_gradient_stop_issue_51.svg"));
+    }
+
+    @Test
+    void currentColorStopAndQuotedPaintUrl() {
+        String svg = """
+                <svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">
+                  <defs>
+                    <linearGradient id="current" color="green">
+                      <stop offset="0" stop-color="yellow"/>
+                      <stop offset="1" stop-color="currentColor"/>
+                    </linearGradient>
+                    <linearGradient id="quoted">
+                      <stop offset="0" stop-color="white"/>
+                      <stop offset="1" stop-color="black"/>
+                    </linearGradient>
+                  </defs>
+                  <rect width="100" height="100" fill="url(#current)"/>
+                  <rect x="100" width="100" height="100" fill="url('#quoted')"/>
+                </svg>
+                """;
+        SVGDocument document = new SVGLoader().load(
+                new ByteArrayInputStream(svg.getBytes(StandardCharsets.UTF_8)),
+                null, LoaderContext.builder().build());
+        assertNotNull(document);
+
+        BufferedImage image = new BufferedImage(200, 100, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        try {
+            document.render(null, graphics, new ViewBox(200, 100));
+        } finally {
+            graphics.dispose();
+        }
+
+        Color current = new Color(image.getRGB(90, 50), true);
+        assertTrue(current.getGreen() > current.getRed());
+        assertEquals(0, current.getBlue());
+
+        Color quoted = new Color(image.getRGB(150, 50), true);
+        assertTrue(quoted.getRed() > 0);
+        assertEquals(quoted.getRed(), quoted.getGreen());
+        assertEquals(quoted.getRed(), quoted.getBlue());
     }
 }

@@ -378,10 +378,11 @@ public final class AttributeNode {
 
     private @Nullable SVGPaint parsePaint(@NotNull List<@NotNull ComponentValue> tokens) {
         for (ComponentValue token : tokens) {
-            if (token instanceof Token.Url) {
+            String url = urlOf(token);
+            if (url != null) {
                 // TODO: url(#...) allows specifying a fallback color value.
                 SVGPaint paint = getElementByHref(
-                        SVGPaint.class, ((Token.Url) token).value(), ElementRelation.PAINT_SERVER);
+                        SVGPaint.class, url, ElementRelation.PAINT_SERVER);
                 if (paint != null) return paint;
                 break;
             }
@@ -634,7 +635,10 @@ public final class AttributeNode {
 
     /** The id of a lone {@code url(#id)}: bare {@link Token.Url}, or a quoted {@code url("#id")} function block. */
     private static @Nullable String urlOf(@NotNull List<@NotNull ComponentValue> tokens) {
-        ComponentValue token = AttributeParser.singleToken(tokens);
+        return urlOf(AttributeParser.singleToken(tokens));
+    }
+
+    private static @Nullable String urlOf(@Nullable ComponentValue token) {
         if (token instanceof Token.Url) return ((Token.Url) token).value();
         if (token instanceof ComponentValue.FunctionBlock) {
             ComponentValue.FunctionBlock function = (ComponentValue.FunctionBlock) token;

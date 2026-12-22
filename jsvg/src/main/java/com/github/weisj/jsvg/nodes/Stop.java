@@ -36,6 +36,7 @@ import com.github.weisj.jsvg.nodes.prototype.spec.ElementCategories;
 import com.github.weisj.jsvg.nodes.prototype.spec.PermittedContent;
 import com.github.weisj.jsvg.parser.PaintParser;
 import com.github.weisj.jsvg.parser.impl.AttributeNode;
+import com.github.weisj.jsvg.parser.impl.ParsedElement;
 import com.github.weisj.jsvg.util.ColorUtil;
 
 @ElementCategories(Category.Gradient)
@@ -70,6 +71,15 @@ public final class Stop extends AbstractSVGNode {
     public void build(@NotNull AttributeNode attributeNode) {
         super.build(attributeNode);
         Color c = attributeNode.getColor("stop-color");
+        if (attributeNode.valueIsOneOfKeywords("stop-color", "currentColor")) {
+            for (ParsedElement element = attributeNode.element(); element != null; element = element.parent()) {
+                Color inherited = element.attributeNode().getColor("color", null);
+                if (inherited != null) {
+                    c = inherited;
+                    break;
+                }
+            }
+        }
         float opacity = attributeNode.getPercentage("stop-opacity", new Percentage(c.getAlpha() / 255f)).value();
         color = ColorUtil.withAlpha(c, opacity);
         offset = attributeNode.getPercentage("offset", Percentage.ZERO);
