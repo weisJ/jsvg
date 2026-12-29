@@ -1,7 +1,7 @@
 /*
  * MIT License
  *
- * Copyright (c) 2021-2025 Jannis Weis
+ * Copyright (c) 2021-2026 Jannis Weis
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
  * associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -122,17 +122,20 @@ public final class ShapeRenderer {
                     fillPainted = true;
                     break;
                 case STROKE:
+                    Stroke stroke = shapePaintContext.stroke;
+                    // Java2D paints a hairline for width zero, but SVG skips the stroke entirely.
+                    if (stroke instanceof BasicStroke && ((BasicStroke) stroke).getLineWidth() == 0f) break;
                     PaintShape strokeShape = null;
                     Shape shape = paintShape.shape;
                     if (vectorEffects.contains(VectorEffect.NonScalingStroke)
                             && !vectorEffects.contains(VectorEffect.NonScalingSize)) {
                         Shape stroked = VectorEffect.applyNonScalingStroke(
-                                output, phaseContext, shapePaintContext.stroke, paintShape.shape);
+                                output, phaseContext, stroke, paintShape.shape);
                         strokeShape = new PaintShape(stroked, stroked.getBounds2D());
                     }
                     ShapeRenderer.renderShapeStroke(phaseContext, output,
                             new PaintShape(shape, paintShape.bounds),
-                            strokeShape, shapePaintContext.stroke,
+                            strokeShape, stroke,
                             !fillPainted && canBeFilledHint);
                     break;
                 case MARKERS:

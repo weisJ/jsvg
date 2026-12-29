@@ -21,13 +21,32 @@
  */
 package com.github.weisj.jsvg;
 
+import static com.github.weisj.jsvg.ImageComparison.ImageInfo.actual;
+import static com.github.weisj.jsvg.ImageComparison.ImageInfo.expected;
 import static com.github.weisj.jsvg.ImageComparison.ReferenceTestResult.SUCCESS;
 import static com.github.weisj.jsvg.ImageComparison.compareImages;
+import static com.github.weisj.jsvg.Utils.wrapTag;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
+import com.github.weisj.jsvg.ImageComparison.CompareInfo;
+import com.github.weisj.jsvg.ImageComparison.ImageSource.MemoryImageSource;
+import com.github.weisj.jsvg.ImageComparison.RenderType;
+
 class StrokeTest {
+
+    @Test
+    void zeroStrokeWidth() {
+        String shapes = "<rect x='5' y='5' width='40' height='50' fill='blue'/>" +
+                "<path d='M50 5 V55'/>";
+        String thinLine = "<path d='M75 5 V55' stroke-width='0.1'/>";
+        String reference = wrapTag(100, 60, shapes + "<g stroke='red'>" + thinLine + "</g>");
+        String svg = wrapTag(100, 60, "<g stroke='red' stroke-width='0'>" + shapes + thinLine + "</g>");
+        assertEquals(SUCCESS, compareImages(new CompareInfo(
+                expected(new MemoryImageSource("noStroke", reference), RenderType.JSVG),
+                actual(new MemoryImageSource("zeroStrokeWidth", svg), RenderType.JSVG))));
+    }
 
     @Test
     void strokeRefTest() {
