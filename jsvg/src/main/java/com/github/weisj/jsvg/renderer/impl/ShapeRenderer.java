@@ -149,13 +149,19 @@ public final class ShapeRenderer {
         renderMarkersImpl(output, context, paintShape.shape.getPathIterator(null), markerInfo);
     }
 
+    private static boolean isStrokeVisible(@NotNull RenderContext context,
+            @Nullable Stroke stroke, @NotNull PaintWithOpacity paintWithOpacity) {
+        if (stroke == null) return false;
+        // SVG paints nothing for width 0; BasicStroke would draw a hairline
+        if (stroke instanceof BasicStroke && ((BasicStroke) stroke).getLineWidth() <= 0) return false;
+        return paintWithOpacity.isVisible(context);
+    }
+
     private static void renderShapeStroke(@NotNull RenderContext context, @NotNull Output output,
             @NotNull PaintShape paintShape, @Nullable PaintShape strokeShape,
             @Nullable Stroke stroke, boolean willBeFilledAfterwards) {
         PaintWithOpacity paintWithOpacity = new PaintWithOpacity(context.strokePaint(), context.strokeOpacity());
-        if (!(stroke != null && paintWithOpacity.isVisible(context))) return;
-        // SVG paints nothing for width 0; BasicStroke would draw a hairline
-        if (stroke instanceof BasicStroke && ((BasicStroke) stroke).getLineWidth() <= 0) return;
+        if (!isStrokeVisible(context, stroke, paintWithOpacity)) return;
         output.applyOpacity(paintWithOpacity.opacity);
         output.setStroke(stroke);
 
