@@ -159,17 +159,54 @@ class FeConvolveMatrixTest {
         }));
     }
 
+    @TestFactory
+    Stream<DynamicTest> edgeModesSampleDistinctColorsOutsideAnAsymmetricInput() {
+        return Stream.of("none", "duplicate", "wrap", "mirror").map(mode -> DynamicTest.dynamicTest(mode, () -> {
+            String primitives = element("feOffset")
+                    .attributes("x='30' y='0' width='30' height='500' result='sample'").build()
+                    + element("feConvolveMatrix")
+                            .attributes("in='sample' x='0' y='0' width='600' height='500'",
+                                    "order='2 1' targetX='0' kernelMatrix='1 0'",
+                                    "edgeMode='" + mode + "' color-interpolation-filters='sRGB'")
+                            .build();
+            String source = element("g").attributes("filter='url(#f)'").children(
+                    rectangle(30, 0, 10, HEIGHT, 0xffff0000),
+                    rectangle(40, 0, 10, HEIGHT, 0xff00ff00),
+                    rectangle(50, 0, 10, HEIGHT, 0xff0000ff)).build();
+            String svg = filterDocument(WIDTH, HEIGHT, primitives, source, "", "");
+            BufferedImage image = actual(new MemoryImageSource("convolve-asymmetric-" + mode, svg),
+                    RenderType.JSVG).render(new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_ARGB));
+            // The reversed kernel samples one pixel to the right, at x=6 and x=11.
+            int first = switch (mode) {
+                case "duplicate", "wrap" -> 0xffff0000;
+                case "mirror" -> 0xff0000ff;
+                default -> 0;
+            };
+            int second = switch (mode) {
+                case "duplicate" -> 0xffff0000;
+                case "wrap", "mirror" -> 0xff00ff00;
+                default -> 0;
+            };
+            assertEquals(first, image.getRGB(5, 250));
+            assertEquals(second, image.getRGB(10, 250));
+        }));
+    }
+
     @Test
     void preserveAlphaUsesUnpremultipliedColors() {
         String primitive = element("feConvolveMatrix")
-                .attributes("in='FillPaint' order='1' kernelMatrix='0' divisor='1' bias='1'",
+                .attributes("order='1' kernelMatrix='1' divisor='2' bias='0.2'",
                         "preserveAlpha='true' color-interpolation-filters='sRGB'")
                 .build();
-        String source = element("rect")
-                .attributes("width='600' height='500' fill='#204060' fill-opacity='0.5' filter='url(#f)'")
-                .build();
-        String reference = wrapTag(WIDTH, HEIGHT,
-                element("rect").attributes("width='600' height='500' fill='white' fill-opacity='0.5'").build());
+        String source = element("g").attributes("filter='url(#f)'").children(
+                rectangle(0, 0, 200, HEIGHT, 0x55306090),
+                rectangle(200, 0, 200, HEIGHT, 0xaa306090),
+                rectangle(400, 0, 200, HEIGHT, 0xff306090)).build();
+        // Half of the original straight RGB plus 0.2 * 255, at the original alpha.
+        String reference = wrapTag(WIDTH, HEIGHT, element("g").children(
+                rectangle(0, 0, 200, HEIGHT, 0x554b637b),
+                rectangle(200, 0, 200, HEIGHT, 0xaa4b637b),
+                rectangle(400, 0, 200, HEIGHT, 0xff4b637b)).build());
         compareSvg("convolve-preserve-alpha",
                 filterDocument(WIDTH, HEIGHT, primitive, source, "", ""), reference);
     }

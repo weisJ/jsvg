@@ -53,7 +53,7 @@ class FeTileTest {
     Stream<DynamicTest> tilesMatchReferenceArtwork() {
         return Stream
                 .of("tile", "tileDisjoint", "tilePartialOverlap", "tileReusedResult", "reflected", "rotated", "sheared",
-                        "empty", "clear", "imageBounds", "partialTile", "subpixel")
+                        "empty", "clear", "imageBounds", "asymmetricSubregion", "partialTile", "subpixel")
                 .map(name -> DynamicTest.dynamicTest(name, () -> assertEquals(SUCCESS,
                         compareImages(new CompareInfo(
                                 expected(new PathImageSource("filter/tile/" + name + "_ref.svg"), RenderType.JSVG),

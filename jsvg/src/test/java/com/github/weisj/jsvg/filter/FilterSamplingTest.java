@@ -56,7 +56,9 @@ class FilterSamplingTest {
         return Stream.of("threeBlurs", "blurThenOffset", "offsetThenBlur")
                 .flatMap(name -> Stream.of(false, true).map(right -> DynamicTest.dynamicTest(
                         name + (right ? " right edge" : " left edge"), () -> {
-                            Rectangle clip = new Rectangle(right ? 62 : 28, 32, 10, 80);
+                            int leftEdge = name.equals("threeBlurs") ? 28 : 40;
+                            Rectangle clip = right ? new Rectangle(62, 32, 10, 80)
+                                    : new Rectangle(leftEdge, 32, name.equals("threeBlurs") ? 10 : 12, 80);
                             PathImageSource source = new PathImageSource("filter/sampling/" + name + ".svg");
                             // A repaint must reproduce the same pixels as a full render, including blur tails.
                             BufferedImage full = expected(source, RenderType.JSVG).render(null);
