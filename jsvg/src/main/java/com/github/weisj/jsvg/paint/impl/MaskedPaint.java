@@ -101,7 +101,7 @@ public final class MaskedPaint implements Paint, GraphicsUtil.WrappingPaint, Gra
                 colorModel = parentColorModel;
             } else {
                 colorModel = new ComponentColorModel(parentContext.getColorModel()
-                        .getColorSpace(), true, false, Transparency.OPAQUE, DataBuffer.TYPE_BYTE);
+                        .getColorSpace(), true, false, Transparency.TRANSLUCENT, DataBuffer.TYPE_BYTE);
             }
             numColorComponents = colorModel.getNumColorComponents();
             this.maskBand = (maskType == MaskType.Alpha) ? maskRaster.getNumBands() - 1 : 0;

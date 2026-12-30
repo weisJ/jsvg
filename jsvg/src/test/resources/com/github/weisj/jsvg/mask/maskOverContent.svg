@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 200 100">
+    <!-- Content painted before the masked elements. It must stay visible where the masks are transparent. -->
+    <defs>
+        <!-- Opaque stops: the gradient's paint context has a colour model without alpha. -->
+        <linearGradient id="opaqueGradient" x1="0" y1="0" x2="200" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#030146"/>
+            <stop offset="1" stop-color="#ff420e"/>
+        </linearGradient>
+        <mask id="luminanceMask" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="100">
+            <rect x="30" y="30" width="40" height="40" fill="white"/>
+        </mask>
+        <mask id="alphaMask" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="100">
+            <rect x="130" y="30" width="40" height="40" fill="black"/>
+        </mask>
+    </defs>
+    <rect width="200" height="100" fill="#7b7bbd"/>
+    <rect x="10" y="10" width="80" height="80" fill="url(#opaqueGradient)" mask="url(#luminanceMask)"/>
+    <rect x="110" y="10" width="80" height="80" fill="url(#opaqueGradient)" mask="url(#alphaMask)"/>
+</svg>
