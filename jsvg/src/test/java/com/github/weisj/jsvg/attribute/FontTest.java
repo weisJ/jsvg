@@ -80,7 +80,7 @@ class FontTest {
             MeasureContext context = MeasureContext.createInitial(
                     new FloatSize(100 + i, 100), 12, 6,
                     AnimationState.NO_ANIMATION);
-            FontResolver.resolve(fontSpec, context, NullPlatformSupport.INSTANCE);
+            FontResolver.resolve(fontSpec, context, SVGFont.defaultFontFamily(), null);
         });
     }
 
