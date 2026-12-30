@@ -140,28 +140,16 @@ public final class SVGViewer {
     private static void installIconSelectionShortcuts(
             @NotNull JComponent contentPane,
             @NotNull DocumentSelector documentSelector) {
-        contentPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(
-                KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, KeyEvent.META_DOWN_MASK),
-                "selectPreviousIcon");
-        contentPane.getActionMap().put("selectPreviousIcon", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                documentSelector.selectRelative(-1);
-            }
-        });
-        contentPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(
-                KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, KeyEvent.META_DOWN_MASK),
-                "selectNextIcon");
-        contentPane.getActionMap().put("selectNextIcon", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                documentSelector.selectRelative(1);
-            }
-        });
+        documentSelector.bindSelectionAction(contentPane, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT,
+                KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, KeyEvent.META_DOWN_MASK), DocumentSelector.SELECT_PREVIOUS);
+        documentSelector.bindSelectionAction(contentPane, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT,
+                KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, KeyEvent.META_DOWN_MASK), DocumentSelector.SELECT_NEXT);
     }
 
     private static final class DocumentSelector extends JButton {
         private static final Dimension POPUP_SIZE = new Dimension(620, 520);
+        private static final String SELECT_PREVIOUS = "selectPreviousIcon";
+        private static final String SELECT_NEXT = "selectNextIcon";
 
         private final @NotNull List<String> documents;
         private final @NotNull List<Consumer<String>> selectionListeners = new ArrayList<>();
@@ -182,8 +170,12 @@ public final class SVGViewer {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     if (e.getButton() != MouseEvent.BUTTON1) return;
-                    TreePath path = documentTree.getPathForLocation(e.getX(), e.getY());
-                    if (path != null) chooseNode((DefaultMutableTreeNode) path.getLastPathComponent());
+                    TreePath path = documentTree.getClosestPathForLocation(e.getX(), e.getY());
+                    if (path == null) return;
+                    Rectangle row = documentTree.getPathBounds(path);
+                    if (row != null && e.getY() >= row.y && e.getY() < row.y + row.height) {
+                        chooseNode((DefaultMutableTreeNode) path.getLastPathComponent());
+                    }
                 }
             });
             documentTree.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "chooseDocument");
@@ -207,16 +199,32 @@ public final class SVGViewer {
 
             JScrollPane scrollPane = new JScrollPane(documentTree);
             scrollPane.setBorder(null);
-            scrollPane.setPreferredSize(new Dimension(this.getWidth(), POPUP_SIZE.height));
-            JButton thisButton = this;
-            this.addPropertyChangeListener("preferredSize",
-                    e -> scrollPane.setPreferredSize(new Dimension(thisButton.getWidth(), POPUP_SIZE.height)));
             popup.setLayout(new BorderLayout());
             popup.add(scrollPane, BorderLayout.CENTER);
 
             setHorizontalAlignment(SwingConstants.LEFT);
             getAccessibleContext().setAccessibleName("SVG document");
             super.addActionListener(e -> toggleDocumentTree());
+
+            getActionMap().put(SELECT_PREVIOUS, selectionAction(-1));
+            getActionMap().put(SELECT_NEXT, selectionAction(1));
+            bindSelectionAction(this, WHEN_FOCUSED, KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0), SELECT_PREVIOUS);
+            bindSelectionAction(this, WHEN_FOCUSED, KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), SELECT_NEXT);
+        }
+
+        private @NotNull Action selectionAction(int offset) {
+            return new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    if (!popup.isVisible()) selectRelative(offset);
+                }
+            };
+        }
+
+        private void bindSelectionAction(@NotNull JComponent target, int condition, @NotNull KeyStroke key,
+                @NotNull String actionKey) {
+            target.getInputMap(condition).put(key, actionKey);
+            if (target != this) target.getActionMap().put(actionKey, getActionMap().get(actionKey));
         }
 
         private @NotNull DefaultMutableTreeNode createTree(@NotNull String[] documents) {
@@ -269,28 +277,36 @@ public final class SVGViewer {
 
         private void toggleDocumentTree() {
             if (popup.isVisible()) {
-                popup.setVisible(false);
+                dismissDocumentTree();
                 return;
             }
-            DefaultMutableTreeNode selectedNode = selectedIndex >= 0
-                    ? fileNodes.get(documents.get(selectedIndex))
-                    : null;
+            popup.setPopupSize(Math.max(getWidth(), POPUP_SIZE.width), POPUP_SIZE.height);
+            popup.show(this, 0, getHeight());
+
+            String document = selectedIndex >= 0 ? documents.get(selectedIndex) : null;
+            DefaultMutableTreeNode selectedNode = fileNodes.get(document);
             if (selectedNode != null) {
                 TreePath selectedPath = new TreePath(selectedNode.getPath());
-                TreePath parentPath = selectedPath.getParentPath();
-                if (parentPath != null) documentTree.expandPath(parentPath);
                 documentTree.setSelectionPath(selectedPath);
                 documentTree.scrollPathToVisible(selectedPath);
+            } else if (documentTree.getRowCount() > 0) {
+                documentTree.setSelectionRow(0);
             }
-            popup.show(this, 0, getHeight());
-            SwingUtilities.invokeLater(documentTree::requestFocusInWindow);
+            SwingUtilities.invokeLater(() -> {
+                if (popup.isVisible()) documentTree.requestFocusInWindow();
+            });
         }
 
         private void chooseNode(@NotNull DefaultMutableTreeNode node) {
             DocumentEntry entry = (DocumentEntry) node.getUserObject();
             if (entry.path == null) return;
+            dismissDocumentTree();
             setSelectedItem(entry.path);
+        }
+
+        private void dismissDocumentTree() {
             popup.setVisible(false);
+            requestFocusInWindow();
         }
 
         private @Nullable DefaultMutableTreeNode selectedTreeNode() {
@@ -319,7 +335,9 @@ public final class SVGViewer {
 
         private void selectRelative(int offset) {
             if (documents.isEmpty()) return;
-            int newIndex = Math.max(0, Math.min(documents.size() - 1, selectedIndex + offset));
+            int newIndex = selectedIndex < 0
+                    ? (offset < 0 ? documents.size() - 1 : 0)
+                    : Math.floorMod(selectedIndex + offset, documents.size());
             setSelectedItem(documents.get(newIndex));
         }
 
