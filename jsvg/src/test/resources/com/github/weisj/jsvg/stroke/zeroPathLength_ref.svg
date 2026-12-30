@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+	<path d="M20 20 H180" stroke="green" stroke-width="10" />
+	<path d="M20 50 H180 M20 80 H180" stroke="green" stroke-width="20"
+		stroke-linecap="round" stroke-dasharray="0 1000" />
+</svg>

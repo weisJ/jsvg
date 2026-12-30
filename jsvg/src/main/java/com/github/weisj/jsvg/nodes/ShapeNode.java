@@ -192,8 +192,8 @@ public abstract class ShapeNode extends RenderableSVGNode
         float pathLengthFactor = 1f;
         if (pathLength.isSpecified()) {
             double effectiveLength = pathLength.resolve(measureContext);
-            double actualLength = shape.pathLength(context);
-            pathLengthFactor = (float) (actualLength / effectiveLength);
+            pathLengthFactor = effectiveLength == 0 ? Float.POSITIVE_INFINITY
+                    : (float) (shape.pathLength(context) / effectiveLength);
         }
         return context.stroke(pathLengthFactor);
     }

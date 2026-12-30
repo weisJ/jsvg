@@ -44,21 +44,45 @@ public final class StrokeResolver {
         assert dashOffset != null;
         assert dashPattern != null;
 
-        if (dashPattern.length == 0) return solidStroke;
-
-        float[] dashes = new float[dashPattern.length];
-        float offsetLength = 0;
-        for (int i = 0; i < dashes.length; i++) {
-            float dash = dashPattern[i].resolve(measureContext) * pathLengthFactor;
-            offsetLength += dash;
-            dashes[i] = dash;
+        if (dashPattern.length == 0 || pathLengthFactor == 0) return solidStroke;
+        if (pathLengthFactor == Float.POSITIVE_INFINITY) {
+            return resolveInfiniteDashes(solidStroke, dashPattern, measureContext);
         }
 
-        float phase = dashOffset.resolve(measureContext) * pathLengthFactor;
-        if (phase < 0) phase += offsetLength;
+        float[] dashes = new float[dashPattern.length];
+        double patternLength = 0;
+        for (int i = 0; i < dashes.length; i++) {
+            float dash = dashPattern[i].resolve(measureContext) * pathLengthFactor;
+            if (!Float.isFinite(dash)) {
+                return resolveInfiniteDashes(solidStroke, dashPattern, measureContext);
+            }
+            patternLength += dash;
+            dashes[i] = dash;
+        }
+        if (patternLength == 0) return solidStroke;
+        if (dashes.length % 2 != 0) patternLength *= 2;
+
+        double phase = (double) dashOffset.resolve(measureContext) * pathLengthFactor;
+        if (!Double.isFinite(phase)) phase = 0;
+        phase %= patternLength;
+        if (phase < 0) phase += patternLength;
+        if (phase > Float.MAX_VALUE) return resolveInfiniteDashes(solidStroke, dashPattern, measureContext);
 
         return new BasicStroke(solidStroke.getLineWidth(), solidStroke.getEndCap(), solidStroke.getLineJoin(),
-                solidStroke.getMiterLimit(), dashes, phase);
+                solidStroke.getMiterLimit(), dashes, (float) phase);
+    }
+
+    private static @NotNull BasicStroke resolveInfiniteDashes(@NotNull BasicStroke solidStroke,
+            Length @NotNull [] dashPattern, @NotNull MeasureContext measureContext) {
+        for (int i = 0; i < dashPattern.length; i++) {
+            if (!(dashPattern[i].resolve(measureContext) > 0)) continue;
+            if (i % 2 == 0) return solidStroke;
+            // Keep the initial zero-length dash for its cap. Use a finite gap that cannot repeat
+            // on a renderable path, since Java2D cannot rasterize infinite dash lengths.
+            return new BasicStroke(solidStroke.getLineWidth(), solidStroke.getEndCap(), solidStroke.getLineJoin(),
+                    solidStroke.getMiterLimit(), new float[] {0, Float.MAX_VALUE}, 0);
+        }
+        return solidStroke;
     }
 
     /** The stroke used for SVG stroke bounds, which ignore dash arrays, offsets and pathLength. */

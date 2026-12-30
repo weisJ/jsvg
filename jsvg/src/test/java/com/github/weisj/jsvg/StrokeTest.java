@@ -63,6 +63,20 @@ class StrokeTest {
     }
 
     @Test
+    void zeroPathLengthExtendsTheFirstNonzeroDashOrGap() {
+        assertEquals(SUCCESS, compareImages(new CompareInfo(
+                expected(new PathImageSource("stroke/zeroPathLength_ref.svg"), RenderType.JSVG),
+                actual(new PathImageSource("stroke/zeroPathLength.svg"), RenderType.JSVG), 0, 0)));
+    }
+
+    @Test
+    void oddDashPatternOffsetUsesTheDoubledPeriod() {
+        assertEquals(SUCCESS, compareImages(new CompareInfo(
+                expected(new PathImageSource("stroke/oddDashOffset_ref.svg"), RenderType.JSVG),
+                actual(new PathImageSource("stroke/oddDashOffset.svg"), RenderType.JSVG), 0, 0)));
+    }
+
+    @Test
     void percentageDashoffset() {
         // In a 280 x 40 viewport, 20% of the normalized diagonal is 40 user units.
         assertEquals(SUCCESS, compareImages(new CompareInfo(
