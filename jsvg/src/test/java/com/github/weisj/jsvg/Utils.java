@@ -40,10 +40,13 @@ public final class Utils {
     }
 
     public static String rectangle(int x, int y, int width, int height, int color) {
+        return rectangleElement(x, y, width, height, color).build();
+    }
+
+    public static ElementBuilder rectangleElement(int x, int y, int width, int height, int color) {
         return element("rect")
                 .attributes(Map.of("x", x, "y", y, "width", width, "height", height,
-                        "fill", "#" + String.format("%06x", color & 0xffffff)))
-                .build();
+                        "fill", "#" + String.format("%06x", color & 0xffffff)));
     }
 
     /** Wraps a source and a user-space filter named 'f', defaulting its region to the viewport. */

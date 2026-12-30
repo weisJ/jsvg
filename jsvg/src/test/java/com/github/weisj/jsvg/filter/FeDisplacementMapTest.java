@@ -33,6 +33,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
+import com.github.weisj.jsvg.ImageComparison.ChannelTolerance;
 import com.github.weisj.jsvg.ImageComparison.ImageSource.PathImageSource;
 
 class FeDisplacementMapTest {
@@ -61,12 +62,13 @@ class FeDisplacementMapTest {
         // These color fields vary by at most one 8-bit level per unit and axis. Fractional sampling
         // is implementation-defined; four levels cover interpolation and color conversion rounding.
         return Stream.of("constantColorSpaces", "clippedMapColorSpaces", "alphaSelectors")
-                .map(name -> DynamicTest.dynamicTest(name, () -> assertEquals(SUCCESS,
-                        compareImages(new CompareInfo(
-                                expected(new PathImageSource("filter/displacementMap/" + name + "_ref.svg"),
-                                        RenderType.JSVG),
-                                actual(new PathImageSource("filter/displacementMap/" + name + ".svg"), RenderType.JSVG),
-                                0, 4 / 255.0)))));
+                .map(name -> DynamicTest.dynamicTest(name, () -> {
+                    String path = "filter/displacementMap/" + name;
+                    assertEquals(SUCCESS, compareImages(new CompareInfo(
+                            expected(new PathImageSource(path + "_ref.svg"), RenderType.JSVG),
+                            actual(new PathImageSource(path + ".svg"), RenderType.JSVG),
+                            0, new ChannelTolerance(4, 4))));
+                }));
     }
 
 }

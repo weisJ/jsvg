@@ -199,14 +199,14 @@ class FeConvolveMatrixTest {
                         "preserveAlpha='true' color-interpolation-filters='sRGB'")
                 .build();
         String source = element("g").attributes("filter='url(#f)'").children(
-                rectangle(0, 0, 200, HEIGHT, 0x55306090),
-                rectangle(200, 0, 200, HEIGHT, 0xaa306090),
-                rectangle(400, 0, 200, HEIGHT, 0xff306090)).build();
+                rectangleElement(0, 0, 200, HEIGHT, 0xff306090).attributes("fill-opacity='0.3333333333'"),
+                rectangleElement(200, 0, 200, HEIGHT, 0xff306090).attributes("fill-opacity='0.6666666667'"),
+                rectangleElement(400, 0, 200, HEIGHT, 0xff306090)).build();
         // Half of the original straight RGB plus 0.2 * 255, at the original alpha.
         String reference = wrapTag(WIDTH, HEIGHT, element("g").children(
-                rectangle(0, 0, 200, HEIGHT, 0x554b637b),
-                rectangle(200, 0, 200, HEIGHT, 0xaa4b637b),
-                rectangle(400, 0, 200, HEIGHT, 0xff4b637b)).build());
+                rectangleElement(0, 0, 200, HEIGHT, 0xff4b637b).attributes("fill-opacity='0.3333333333'"),
+                rectangleElement(200, 0, 200, HEIGHT, 0xff4b637b).attributes("fill-opacity='0.6666666667'"),
+                rectangleElement(400, 0, 200, HEIGHT, 0xff4b637b)).build());
         compareSvg("convolve-preserve-alpha",
                 filterDocument(WIDTH, HEIGHT, primitive, source, "", ""), reference);
     }

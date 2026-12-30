@@ -36,6 +36,7 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
+import com.github.weisj.jsvg.ImageComparison.ChannelTolerance;
 import com.github.weisj.jsvg.ImageComparison.ImageSource.PathImageSource;
 
 class DiffuseLightingTest {
@@ -102,11 +103,13 @@ class DiffuseLightingTest {
     @TestFactory
     Stream<DynamicTest> linearHeightRampHasConstantLighting() {
         return Stream.of("rotatedRamp", "shearedRamp", "reflectedRamp", "fractionalRamp")
-                .map(name -> DynamicTest.dynamicTest(name, () -> assertEquals(SUCCESS,
-                        compareImages(new CompareInfo(
-                                expected(new PathImageSource("filter/diffuseLighting/ramp_ref.svg"), RenderType.JSVG),
-                                actual(new PathImageSource("filter/diffuseLighting/" + name + ".svg"), RenderType.JSVG),
-                                0, 0)))));
+                .map(name -> DynamicTest.dynamicTest(name, () -> {
+                    // Allow one channel level for quantization of the constant ramp.
+                    assertEquals(SUCCESS, compareImages(new CompareInfo(
+                            expected(new PathImageSource("filter/diffuseLighting/ramp_ref.svg"), RenderType.JSVG),
+                            actual(new PathImageSource("filter/diffuseLighting/" + name + ".svg"), RenderType.JSVG),
+                            0, new ChannelTolerance(1, 0))));
+                }));
     }
 
     private static DynamicTest referenceArtwork(String name, Rectangle clip) {
