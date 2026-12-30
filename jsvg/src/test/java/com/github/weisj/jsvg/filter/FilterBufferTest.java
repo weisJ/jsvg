@@ -42,10 +42,10 @@ class FilterBufferTest {
     @TestFactory
     Stream<DynamicTest> transformedGaussianKernels() {
         // Batik renders its source in primitive coordinates and applies the final affine transform.
-        // Allow only small per-channel differences from the two Gaussian approximations.
+        // Allow four alpha levels for the two Gaussian approximations.
         return Stream.of("rotation", "shear", "singleAxis", "circular", "scaledRotation")
                 .map(name -> DynamicTest.dynamicTest(name, () -> assertEquals(SUCCESS,
-                        compareImages("filter/backingBuffer/" + name + ".svg", 0, 2 / 255.0))));
+                        compareImages("filter/backingBuffer/" + name + ".svg", 0, 4 / 255.0))));
     }
 
     @TestFactory
@@ -86,7 +86,7 @@ class FilterBufferTest {
                 expected(new PathImageSource("filter/backingBuffer/deviceScale_ref.svg"), RenderType.Batik),
                 actual(new PathImageSource("filter/backingBuffer/deviceScale.svg"), RenderType.JSVG,
                         graphics -> graphics.scale(2, 2)),
-                0, 2 / 255.0)));
+                0, 4 / 255.0)));
     }
 
     @Test

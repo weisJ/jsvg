@@ -1451,8 +1451,7 @@ class ReSvgTestSuite {
             assumeTrue(!undefinedBehaviorDetector.isUndefinedBehavior(),
                     "Undefined behavior resvg reference test: " + testFile.getFileName());
             var result = ImageComparison.compareImageRasterization(
-                    expectedImage, actualImage, compareInfo.name(),
-                    compareInfo.tolerance(), compareInfo.pixelTolerance());
+                    expectedImage, actualImage, compareInfo);
             assertEquals(SUCCESS, result);
         }
     }

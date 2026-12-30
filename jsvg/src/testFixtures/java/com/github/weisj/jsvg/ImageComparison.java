@@ -40,7 +40,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
+import java.util.BitSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -60,9 +60,7 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 
 import com.github.romankh3.image.comparison.ImageComparisonUtil;
-import com.github.romankh3.image.comparison.model.ImageComparisonResult;
 import com.github.romankh3.image.comparison.model.ImageComparisonState;
-import com.github.romankh3.image.comparison.model.Rectangle;
 import com.github.weisj.jsvg.ImageComparison.ImageSource.PathImageSource;
 import com.github.weisj.jsvg.parser.LoaderContext;
 import com.github.weisj.jsvg.parser.SVGLoader;
@@ -280,11 +278,58 @@ public final class ImageComparison {
         }
     }
 
+    public record ChannelTolerance(int rgb, int alpha) {
+        public ChannelTolerance {
+            if (rgb < 0 || rgb > 255 || alpha < 0 || alpha > 255) {
+                throw new IllegalArgumentException("Channel limits must be between 0 and 255");
+            }
+        }
+
+        static ChannelTolerance uniform(double normalizedLimit) {
+            if (!(normalizedLimit >= 0 && normalizedLimit <= 1)) {
+                throw new IllegalArgumentException("Pixel tolerance must be between 0 and 1");
+            }
+            int limit = (int) (normalizedLimit * 255);
+            return new ChannelTolerance(limit, limit);
+        }
+
+        boolean matches(int expected, int actual) {
+            if (expected == actual) return true;
+            int expectedAlpha = expected >>> 24;
+            int actualAlpha = actual >>> 24;
+            if (Math.abs(expectedAlpha - actualAlpha) > alpha) return false;
+            for (int shift = 0; shift < 24; shift += 8) {
+                if (Math.abs(premultipliedChannel(expected, shift, expectedAlpha)
+                        - premultipliedChannel(actual, shift, actualAlpha)) > rgb)
+                    return false;
+            }
+            return true;
+        }
+
+        private static int premultipliedChannel(int argb, int shift, int alpha) {
+            return (((argb >>> shift) & 0xff) * alpha + 127) / 255;
+        }
+    }
+
     public record CompareInfo(@NotNull ImageInfo.Expected expected, @NotNull ImageInfo.Actual actual, double tolerance,
-            double pixelTolerance) {
+            @NotNull ChannelTolerance channelTolerance, boolean allowMeanDifference) {
 
         public CompareInfo(@NotNull ImageInfo.Expected expected, @NotNull ImageInfo.Actual actual) {
             this(expected, actual, DEFAULT_TOLERANCE, DEFAULT_PIXEL_TOLERANCE);
+        }
+
+        public CompareInfo(@NotNull ImageInfo.Expected expected, @NotNull ImageInfo.Actual actual, double tolerance,
+                double pixelTolerance) {
+            this(expected, actual, tolerance, ChannelTolerance.uniform(pixelTolerance), true);
+        }
+
+        public CompareInfo(@NotNull ImageInfo.Expected expected, @NotNull ImageInfo.Actual actual, double tolerance,
+                @NotNull ChannelTolerance channelTolerance) {
+            this(expected, actual, tolerance, channelTolerance, false);
+        }
+
+        public CompareInfo withImageTolerance(double tolerance) {
+            return new CompareInfo(expected, actual, tolerance, channelTolerance, allowMeanDifference);
         }
 
         @NotNull
@@ -321,8 +366,7 @@ public final class ImageComparison {
         try {
             BufferedImage expected = compareInfo.expected.render(null);
             BufferedImage actual = compareInfo.actual.render(expected);
-            return compareImageRasterization(expected, actual, compareInfo.name(),
-                    compareInfo.tolerance(), compareInfo.pixelTolerance());
+            return compareImageRasterization(expected, actual, compareInfo);
         } catch (Exception e) {
             Assertions.fail(compareInfo.name(), e);
             return ReferenceTestResult.FAILURE;
@@ -340,11 +384,26 @@ public final class ImageComparison {
     public static @NotNull ImageComparison.ReferenceTestResult compareImageRasterization(
             @NotNull BufferedImage expected, @NotNull BufferedImage actual,
             @NotNull String name, double tolerance, double pixelTolerance) {
-        com.github.romankh3.image.comparison.ImageComparison comp =
-                new com.github.romankh3.image.comparison.ImageComparison(expected, actual);
-        comp.setAllowingPercentOfDifferentPixels(tolerance);
-        comp.setPixelToleranceLevel(pixelTolerance);
+        return compareImageRasterization(expected, actual, name, tolerance, ChannelTolerance.uniform(pixelTolerance),
+                true);
+    }
 
+    static @NotNull ReferenceTestResult compareImageRasterization(
+            @NotNull BufferedImage expected, @NotNull BufferedImage actual, @NotNull CompareInfo info) {
+        return compareImageRasterization(expected, actual, info.name(), info.tolerance(), info.channelTolerance(),
+                info.allowMeanDifference());
+    }
+
+    public static @NotNull ReferenceTestResult compareImageRasterization(
+            @NotNull BufferedImage expected, @NotNull BufferedImage actual,
+            @NotNull String name, double tolerance, @NotNull ChannelTolerance channelTolerance) {
+        return compareImageRasterization(expected, actual, name, tolerance, channelTolerance, false);
+    }
+
+    private static @NotNull ReferenceTestResult compareImageRasterization(
+            @NotNull BufferedImage expected, @NotNull BufferedImage actual,
+            @NotNull String name, double tolerance, @NotNull ChannelTolerance channelTolerance,
+            boolean allowMeanDifference) {
         String baseName = name.replaceAll("[- /]", "_");
         File diffFile = new File(baseName + "_diff.png");
         File expectedFile = new File(baseName + "_expected.png");
@@ -358,55 +417,55 @@ public final class ImageComparison {
             throw new UncheckedIOException("Unable to remove previous comparison images for " + name, e);
         }
 
-        ImageComparisonResult comparison = comp.compareImages();
-        ImageComparisonState state = comparison.getImageComparisonState();
-        if (state == ImageComparisonState.MISMATCH && comparison.getDifferencePercent() <= tolerance) {
+        int width = expected.getWidth();
+        int height = expected.getHeight();
+        String description = "Image: " + name + "\nExpected size: " + width + "x" + height
+                + "\nActual size: " + actual.getWidth() + "x" + actual.getHeight() + "\n";
+        if (width != actual.getWidth() || height != actual.getHeight()) {
+            return new ReferenceTestResult(ImageComparisonState.MISMATCH, () -> description);
+        }
+
+        BitSet mismatches = new BitSet();
+        int[] expectedRow = new int[width];
+        int[] actualRow = new int[width];
+        for (int y = 0; y < height; y++) {
+            expected.getRGB(0, y, width, 1, expectedRow, 0, width);
+            actual.getRGB(0, y, width, 1, actualRow, 0, width);
+            for (int x = 0; x < width; x++) {
+                if (!channelTolerance.matches(expectedRow[x], actualRow[x])) {
+                    mismatches.set(y * width + x);
+                }
+            }
+        }
+
+        double difference = 100.0 * mismatches.cardinality() / ((long) width * height);
+        if (difference <= tolerance) return ReferenceTestResult.SUCCESS;
+        // Keep the reference suites' existing mean RGBA error allowance for nonzero image tolerances.
+        if (allowMeanDifference && tolerance > 0
+                && ImageComparisonUtil.getDifferencePercent(expected, actual) <= tolerance) {
             return ReferenceTestResult.SUCCESS;
         }
 
-        return new ReferenceTestResult(state, () -> {
-            StringBuilder sb = new StringBuilder();
-            sb.append("Image: ").append(name).append('\n');
-            sb.append("Expected size: ").append(expected.getWidth()).append('x').append(expected.getHeight())
-                    .append('\n');
-            sb.append("Actual size: ").append(actual.getWidth()).append('x').append(actual.getHeight())
-                    .append('\n');
-            sb.append("Difference: ").append(comparison.getDifferencePercent()).append('%')
-                    .append(" > ").append(tolerance).append('%')
-                    .append('\n');
-            List<Rectangle> rects = comparison.getRectangles();
-            if (rects != null) {
-                for (Rectangle rectangle : rects) {
-                    sb.append("Different in region: ")
-                            .append(rectangle.getMinPoint().x)
-                            .append(',')
-                            .append(rectangle.getMinPoint().y)
-                            .append(',')
-                            .append(rectangle.getMaxPoint().x)
-                            .append(',')
-                            .append(rectangle.getMaxPoint().y);
-                    Point p = rectangle.getMinPoint();
-                    Color expectedPixel = new Color(expected.getRGB(p.x, p.y), true);
-                    Color actualPixel = new Color(actual.getRGB(p.x, p.y), true);
-                    Consumer<Color> printPixel = (Color c) -> {
-                        sb.append('[')
-                                .append(c.getRed()).append(' ')
-                                .append(c.getGreen()).append(' ')
-                                .append(c.getBlue()).append(' ')
-                                .append(c.getAlpha())
-                                .append(']');
-                    };
-                    sb.append(" => Expected pixel: ");
-                    printPixel.accept(expectedPixel);
-                    sb.append(" Actual pixel: ");
-                    printPixel.accept(actualPixel);
-                    sb.append('\n');
-                }
-                ImageComparisonUtil.saveImage(diffFile, comparison.getResult());
-                ImageComparisonUtil.saveImage(expectedFile, comparison.getExpected());
-                ImageComparisonUtil.saveImage(actualFile, comparison.getActual());
+        return new ReferenceTestResult(ImageComparisonState.MISMATCH, () -> {
+            // Feed the mismatch mask to the existing rectangle grouping and drawing code.
+            BufferedImage comparisonMask = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+            int[] pixels = actual.getRGB(0, 0, width, height, null, 0, width);
+            for (int index = mismatches.nextSetBit(0); index >= 0; index = mismatches.nextSetBit(index + 1)) {
+                pixels[index] = ~pixels[index];
             }
-            return sb.toString();
+            comparisonMask.setRGB(0, 0, width, height, pixels, 0, width);
+            var comparison = new com.github.romankh3.image.comparison.ImageComparison(comparisonMask, actual)
+                    .setPixelToleranceLevel(0)
+                    .compareImages();
+            ImageComparisonUtil.saveImage(diffFile, comparison.getResult());
+            ImageComparisonUtil.saveImage(expectedFile, expected);
+            ImageComparisonUtil.saveImage(actualFile, actual);
+            int first = mismatches.nextSetBit(0);
+            int x = first % width;
+            int y = first / width;
+            return description + "Difference: " + difference + "% > " + tolerance + "% (" + channelTolerance + ")"
+                    + String.format("%nFirst mismatch at (%d, %d): expected #%08x, actual #%08x",
+                            x, y, expected.getRGB(x, y), actual.getRGB(x, y));
         });
     }
 

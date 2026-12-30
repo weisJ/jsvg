@@ -23,18 +23,26 @@ package com.github.weisj.jsvg;
 
 import static com.github.weisj.jsvg.ImageComparison.ImageInfo.actual;
 import static com.github.weisj.jsvg.ImageComparison.ImageInfo.expected;
+import static com.github.weisj.jsvg.ImageComparison.ReferenceTestResult.FAILURE;
 import static com.github.weisj.jsvg.ImageComparison.ReferenceTestResult.SUCCESS;
+import static com.github.weisj.jsvg.ImageComparison.compareImageRasterization;
 import static com.github.weisj.jsvg.ImageComparison.compareImages;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.awt.Color;
+import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 
+import javax.imageio.ImageIO;
+
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.github.weisj.jsvg.ImageComparison.ChannelTolerance;
 import com.github.weisj.jsvg.ImageComparison.CompareInfo;
 import com.github.weisj.jsvg.ImageComparison.ImageSource.MemoryImageSource;
 import com.github.weisj.jsvg.ImageComparison.ImageSource.PathImageSource;
@@ -44,6 +52,57 @@ import com.github.weisj.jsvg.renderer.animation.AnimationState;
 class ImageComparisonTest {
     @TempDir
     Path directory;
+
+    @Test
+    void numericToleranceSetsAnIndependentLimitForEachChannel() {
+        var reference = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        var actual = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        reference.setRGB(0, 0, 0xff000000);
+        actual.setRGB(0, 0, 0xff020202);
+        assertEquals(SUCCESS, compareImageRasterization(reference, actual, "uniform-channel-pass", 0, 2 / 255.0));
+        actual.setRGB(0, 0, 0xff030000);
+        assertEquals(FAILURE, compareImageRasterization(reference, actual, "uniform-channel-fail", 0, 2 / 255.0));
+    }
+
+    @Test
+    void channelToleranceUsesPremultipliedRgbAndCountsPixelsExceedingEitherLimit() {
+        var reference = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
+        var actual = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
+        reference.setRGB(0, 0, 0x80000000);
+        actual.setRGB(0, 0, 0x80040000);
+        reference.setRGB(1, 0, 0xff000000);
+        actual.setRGB(1, 0, 0xfd000000);
+        var channels = new ChannelTolerance(2, 1);
+        assertEquals(FAILURE, compareImageRasterization(reference, actual, "channel-count-fail", 49.9, channels));
+        assertEquals(SUCCESS, compareImageRasterization(reference, actual, "channel-count-pass", 50, channels));
+    }
+
+    @Test
+    void diffArtifactOutlinesOnlyPixelsOutsideTheChannelTolerance() throws Exception {
+        var reference = new BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB);
+        var actual = new BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB);
+        var graphics = actual.createGraphics();
+        graphics.setColor(Color.BLUE);
+        graphics.fillRect(6, 6, 10, 10);
+        graphics.dispose();
+        actual.setRGB(24, 24, 0xff020000);
+        String name = "channel_rectangle_artifact";
+        Path diffFile = Path.of(name + "_diff.png");
+
+        try {
+            var result = compareImageRasterization(reference, actual, name, 0, new ChannelTolerance(2, 0));
+            assertEquals(FAILURE, result);
+            result.toString();
+            BufferedImage diff = ImageIO.read(diffFile.toFile());
+            assertEquals(Color.RED.getRGB(), diff.getRGB(6, 6));
+            assertEquals(Color.BLUE.getRGB(), diff.getRGB(11, 11));
+            assertEquals(actual.getRGB(24, 24), diff.getRGB(24, 24));
+        } finally {
+            Files.deleteIfExists(diffFile);
+            Files.deleteIfExists(Path.of(name + "_expected.png"));
+            Files.deleteIfExists(Path.of(name + "_actual.png"));
+        }
+    }
 
     @TestFactory
     Stream<DynamicTest> batikSamplesAnimationFrames() {

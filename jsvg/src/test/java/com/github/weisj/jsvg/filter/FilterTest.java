@@ -110,7 +110,7 @@ class FilterTest {
     void testBlend() {
         // Filter region not applied correctly.
         assertDoesNotThrow(() -> renderJsvg("filter/blend.svg"));
-        assertEquals(SUCCESS, compareImages("filter/blend_bug41.svg", 0, 1 / 256f));
+        assertEquals(SUCCESS, compareImages("filter/blend_bug41.svg", 0, 1 / 255.0));
     }
 
     @Test
