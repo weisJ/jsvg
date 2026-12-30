@@ -1,7 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="60" height="20">
 	<defs>
-		<filter id="tile" filterUnits="userSpaceOnUse" x="0" y="0" width="60" height="20">
-			<feOffset x="0" y="0" width="20" height="20" result="tileSource" />
+		<filter id="tile" filterUnits="userSpaceOnUse" x="0" y="0"
+			width="60" height="20">
+			<feOffset x="0" y="0" width="20" height="20"
+				result="tileSource" />
 			<feTile in="tileSource" x="0" y="0" width="60" height="20" />
 		</filter>
 	</defs>
