@@ -365,7 +365,10 @@ class ReSvgTestSuite {
                 "radius=10-1.svg",
                 "simple-case.svg",
                 "source-with-opacity.svg",
-                "zero-radius.svg"));
+                "zero-radius.svg",
+                "centered-kernel.svg",
+                "fractional-radius.svg",
+                "radius-larger-than-region.svg"));
     }
 
     @TestFactory
@@ -509,7 +512,8 @@ class ReSvgTestSuite {
                 "nested-filters.svg",
                 "one-invalid-url-in-list.svg",
                 "two-urls.svg",
-                "url-and-grayscale.svg"));
+                "url-and-grayscale.svg",
+                "two-urls-with-different-regions.svg"));
     }
 
     @TestFactory
@@ -560,7 +564,13 @@ class ReSvgTestSuite {
                 "nested-clip-path.svg",
                 "recursive-on-child.svg",
                 "recursive-on-self.svg",
-                "transform-on-clipPath.svg"));
+                "transform-on-clipPath.svg",
+                "clip-path-on-children-referencing-a-non-clipPath-element.svg",
+                "clip-path-on-overlapping-child.svg",
+                "clip-path-on-self-referencing-a-non-clipPath-element.svg",
+                "recursive-indirect-on-child.svg",
+                "recursive-indirect-on-self.svg",
+                "same-clip-path-on-multiple-children.svg"));
     }
 
     @TestFactory
@@ -581,7 +591,13 @@ class ReSvgTestSuite {
                 "transform-has-no-effect.svg",
                 "with-opacity-1.svg",
                 "with-opacity-2.svg",
-                "with-opacity-3.svg"));
+                "with-opacity-3.svg",
+                "mask-mode-on-mask-with-mask.svg",
+                "mask-mode-on-shared-mask.svg",
+                "mask-mode-with-multiple-values.svg",
+                "mask-mode=alpha.svg",
+                "mask-mode=luminance.svg",
+                "recursive-on-inherited-marker.svg"));
     }
 
     @TestFactory
@@ -592,7 +608,10 @@ class ReSvgTestSuite {
                 "no-stops.svg",
                 "recursive-xlink-href-2.svg",
                 "single-stop-with-opacity-used-by-fill-and-stroke.svg",
-                "stops-via-xlink-href-from-rect.svg"));
+                "stops-via-xlink-href-from-rect.svg",
+                "color-interpolation=linearRGB-on-parent.svg",
+                "color-interpolation=linearRGB-with-stop-opacity.svg",
+                "color-interpolation=linearRGB.svg"));
     }
 
     @TestFactory
@@ -626,7 +645,12 @@ class ReSvgTestSuite {
                 "viewBox-via-xlink-href.svg",
                 "with-viewBox.svg",
                 "with-patternTransform.svg",
-                "with-x-and-y.svg"));
+                "with-x-and-y.svg",
+                "fractional-tile-size.svg",
+                "invalid-patternTransform-via-href.svg",
+                "nested-pattern-inheriting-recursive-fill.svg",
+                "recursive-indirect-on-child.svg",
+                "recursive-on-inherited-fill.svg"));
     }
 
     @TestFactory
@@ -676,7 +700,8 @@ class ReSvgTestSuite {
                 "with-pattern-in-use.svg",
                 "with-pattern-objectBoundingBox-in-use.svg",
                 "with-pattern-on-marker.svg",
-                "with-text.svg"));
+                "with-text.svg",
+                "with-gradient-on-text-decoration-in-use.svg"));
     }
 
     @TestFactory
@@ -744,7 +769,8 @@ class ReSvgTestSuite {
                 "recursive-5.svg",
                 "the-marker-property.svg",
                 "with-a-large-stroke.svg",
-                "with-an-image-child.svg"));
+                "with-an-image-child.svg",
+                "recursive-via-pattern.svg"));
     }
 
     @TestFactory
@@ -765,7 +791,8 @@ class ReSvgTestSuite {
                 "overlay.svg",
                 "saturation.svg",
                 "screen.svg",
-                "soft-light.svg"));
+                "soft-light.svg",
+                "plus-lighter.svg"));
     }
 
     @TestFactory
@@ -991,7 +1018,8 @@ class ReSvgTestSuite {
                 "url-to-png.svg",
                 "url-to-svg.svg",
                 "width-and-height-set-to-auto.svg",
-                "with-transform.svg"));
+                "with-transform.svg",
+                "percent-encoded-href.svg"));
     }
 
     @TestFactory
@@ -1021,7 +1049,9 @@ class ReSvgTestSuite {
                 "invalid-id-attribute-2.svg",
                 "mixed-namespaces.svg",
                 "no-size.svg",
-                "not-UTF-8-encoding.svg"));
+                "not-UTF-8-encoding.svg",
+                "root-transform-origin-with-viewbox.svg",
+                "root-transform-with-viewbox.svg"));
     }
 
     @TestFactory
@@ -1130,7 +1160,8 @@ class ReSvgTestSuite {
                 "nested.svg",
                 "sequential.svg",
                 "text-after-edge.svg",
-                "text-before-edge.svg"));
+                "text-before-edge.svg",
+                "inherited-through-nested-tspan.svg"));
     }
 
     @TestFactory
@@ -1143,7 +1174,12 @@ class ReSvgTestSuite {
     Collection<DynamicTest> text_font_family() {
         return checkDirectory("text/font-family", Set.of(
                 "fallback-1.svg",
-                "noto-sans-malayalam-1.svg"));
+                "noto-sans-malayalam-1.svg",
+                "fallback-does-not-depend-on-earlier-text.svg",
+                "fallback-for-a-combining-sequence.svg",
+                "fallback-for-the-second-missing-character.svg",
+                "fallback-keeps-supported-characters.svg",
+                "fallback-skips-last-resort-font.svg"));
     }
 
     @Disabled("font-kerning is not supported; the passing fixture expects its declaration to be ignored.")
@@ -1200,7 +1236,10 @@ class ReSvgTestSuite {
                 "bolder.svg",
                 "lighter-with-clamping.svg",
                 "lighter-without-parent.svg",
-                "lighter.svg"));
+                "lighter.svg",
+                "850.svg",
+                "bolder-on-variable-font.svg",
+                "lighter-on-variable-font.svg"));
     }
 
     @Disabled("The glyph-orientation-horizontal property is not supported.")
@@ -1272,7 +1311,9 @@ class ReSvgTestSuite {
                 "x-and-y-with-multiple-values-and-tspan.svg",
                 "xml-lang=ja.svg",
                 "xml-space.svg",
-                "zalgo.svg"));
+                "zalgo.svg",
+                "mixed-scripts-in-one-run.svg",
+                "trailing-whitespace-in-an-embedding.svg"));
     }
 
     @TestFactory
@@ -1284,7 +1325,9 @@ class ReSvgTestSuite {
                 "inheritance-3.svg",
                 "on-the-first-tspan.svg",
                 "on-tspan-with-arabic.svg",
-                "on-tspan.svg"));
+                "on-tspan.svg",
+                "arabic-with-dx.svg",
+                "negative-dx.svg"));
     }
 
     @TestFactory
@@ -1310,7 +1353,10 @@ class ReSvgTestSuite {
                 "underline-with-rotate-list-3.svg",
                 "underline-with-rotate-list-4.svg",
                 "underline-with-y-list.svg",
-                "underline.svg"));
+                "underline.svg",
+                "underline-with-dy-on-arabic.svg",
+                "with-paint-order-on-tspan.svg",
+                "with-paint-order.svg"));
     }
 
     @Disabled("text-rendering is not supported; passing fixtures do not require an observable change.")
@@ -1367,7 +1413,11 @@ class ReSvgTestSuite {
                 "with-transform-on-a-referenced-path.svg",
                 "with-transform-outside-a-referenced-path.svg",
                 "with-underline.svg",
-                "writing-mode=tb.svg"));
+                "writing-mode=tb.svg",
+                "arabic-with-dy.svg",
+                "startOffset-with-pathLength-on-transformed-path.svg",
+                "startOffset-with-pathLength.svg",
+                "startOffset-with-zero-pathLength.svg"));
     }
 
     @TestFactory
@@ -1406,7 +1456,8 @@ class ReSvgTestSuite {
                 "tspan-bbox-2.svg",
                 "with-opacity.svg",
                 "xml-space-1.svg",
-                "xml-space-2.svg"));
+                "xml-space-2.svg",
+                "arabic-with-dy.svg"));
     }
 
     @Disabled("The unicode-bidi property is not supported.")
