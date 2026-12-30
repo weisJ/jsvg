@@ -52,7 +52,7 @@ class MarkerTest {
 
     @TestFactory
     Stream<DynamicTest> automaticOrientationMatchesReferenceArtwork() {
-        return Stream.of("lines", "quadratic", "cubic", "closed", "arcs")
+        return Stream.of("lines", "quadratic", "cubic", "closed", "closedEnd", "arcs")
                 .map(name -> DynamicTest.dynamicTest(name, () -> {
                     String path = "marker/orientation/" + name;
                     assertEquals(SUCCESS, compareImages(new CompareInfo(

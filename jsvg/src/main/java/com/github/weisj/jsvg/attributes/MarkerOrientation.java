@@ -49,6 +49,18 @@ public abstract class MarkerOrientation {
     public abstract float orientationFor(@NotNull MarkerType type, float dxIn, float dyIn, float dxOut,
             float dyOut);
 
+    public final boolean isAutomatic() {
+        return this == AutoOrientation.INSTANCE || this == AutoStartReverseOrientation.INSTANCE;
+    }
+
+    public final float orientationAtClosedStart(@NotNull MarkerType type, float dxIn, float dyIn,
+            float dxOut, float dyOut) {
+        float direction = orientationFor(MarkerType.MID, dxIn, dyIn, dxOut, dyOut);
+        return this == AutoStartReverseOrientation.INSTANCE && type == MarkerType.START
+                ? direction + (float) Math.PI
+                : direction;
+    }
+
     private static float bisector(float dxIn, float dyIn, float dxOut, float dyOut) {
         double outgoing = Math.atan2(dyOut, dxOut);
         double incoming = Math.atan2(dyIn, dxIn);

@@ -1,8 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="250">
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="375">
 	<defs>
 		<marker id="auto" markerUnits="userSpaceOnUse" markerWidth="24"
 			markerHeight="24" refX="12" refY="12" orient="auto">
 			<path d="M6 8 L22 12 L6 16 L9 12 Z" fill="#204bba" opacity=".65" />
+		</marker>
+		<marker id="reverse" markerUnits="userSpaceOnUse"
+			markerWidth="24" markerHeight="24" refX="12" refY="12"
+			orient="auto-start-reverse">
+			<path d="M6 8 L22 12 L6 16 L9 12 Z" fill="#204bba" opacity=".65" />
+		</marker>
+		<marker id="red" markerUnits="userSpaceOnUse" markerWidth="24"
+			markerHeight="24" refX="12" refY="12" orient="auto">
+			<path d="M6 8 L22 12 L6 16 L9 12 Z" fill="#c03030" opacity=".65" />
 		</marker>
 	</defs>
 	<g fill="none" stroke="#687485" stroke-width="2">
@@ -15,5 +24,8 @@
 		<!-- Closed and open subpaths in the same path. -->
 		<path d="M165 145 H225 L165 205 Z M200 220 H260"
 			marker="url(#auto)" />
+		<!-- The zero-length segment adds a marker at the seam. -->
+		<path d="M55 265 H55 H125 L55 335 Z" marker-start="url(#reverse)"
+			marker-mid="url(#red)" marker-end="url(#auto)" />
 	</g>
 </svg>

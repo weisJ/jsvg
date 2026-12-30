@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="340">
+	<defs>
+		<path id="arrow" d="M-6 -4 L10 0 L-6 4 L-3 0 Z" fill="#204bba"
+			opacity=".65" />
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<path d="M30 30 H30 H100 L30 100 Z Z" />
+		<path d="M170 100 C235 100 170 35 170 100 Z" />
+		<path d="M30 245 H100 L30 315 Z M165 265 H245" />
+	</g>
+	<use href="#arrow" transform="translate(30 30) rotate(-45)" />
+	<use href="#arrow" transform="translate(170 100) rotate(45)" />
+	<use href="#arrow" transform="translate(100 245) rotate(67.5)" />
+	<use href="#arrow" transform="translate(30 315) rotate(202.5)" />
+	<use href="#arrow" transform="translate(30 245) rotate(-45)" />
+	<use href="#arrow" transform="translate(165 265) rotate(0)" />
+	<use href="#arrow" transform="translate(245 265) rotate(0)" />
+</svg>

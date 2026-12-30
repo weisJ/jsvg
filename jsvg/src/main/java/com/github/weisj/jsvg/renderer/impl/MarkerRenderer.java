@@ -48,9 +48,13 @@ final class MarkerRenderer {
     private final @NotNull RenderContext context;
     private final @NotNull ShapeMarkerInfo markerInfo;
 
-    private boolean finishedPainting;
+    private @Nullable PathIterator lookahead;
+    private float closingTangentX;
+    private float closingTangentY;
     private float dx;
     private float dy;
+    private float firstTangentX;
+    private float firstTangentY;
     private float lastTangentX;
     private float lastTangentY;
     private @Nullable List<PendingMarker> pendingMarkers;
@@ -61,7 +65,11 @@ final class MarkerRenderer {
         this.markerInfo = markerInfo;
     }
 
-    void render(@NotNull PathIterator iterator) {
+    void render(@NotNull Shape shape) {
+        PathIterator iterator = shape.getPathIterator(null);
+        if (hasAutomaticOrientation(markerInfo.markerStart) || hasAutomaticOrientation(markerInfo.markerMid)) {
+            lookahead = shape.getPathIterator(null);
+        }
         float[] args = new float[6];
 
         float x = 0;
@@ -73,6 +81,9 @@ final class MarkerRenderer {
         float dyIn = 0;
         float dxOut;
         float dyOut;
+        boolean closed = false;
+        boolean firstSubpath = true;
+        boolean atSubpathStart = false;
 
         Marker start = markerInfo.markerStart;
         Marker mid = markerInfo.markerMid;
@@ -81,11 +92,11 @@ final class MarkerRenderer {
         Marker markerToPaint = null;
         MarkerOrientation.MarkerType markerToPaintType = null;
 
-        while (!isDone(iterator)) {
+        while (!iterator.isDone()) {
             int type = iterator.currentSegment(args);
             iterator.next();
 
-            boolean lastSegment = isDone(iterator);
+            boolean lastSegment = iterator.isDone();
             Marker nextMarker = lastSegment ? end : mid;
             MarkerOrientation.MarkerType nextMarkerType = lastSegment
                     ? MarkerOrientation.MarkerType.END
@@ -105,11 +116,16 @@ final class MarkerRenderer {
                     dyIn = 0;
                     x = xStart = args[0];
                     y = yStart = args[1];
-                    if (markerInfo.shouldPaintStartEndMarkersInMiddle || markerToPaint == null) {
+                    if (markerInfo.shouldPaintStartEndMarkersInMiddle || firstSubpath) {
                         nextMarker = start;
                         nextMarkerType = MarkerOrientation.MarkerType.START;
                     }
-                    paintMarker(markerToPaintType, markerToPaint, xPaint, yPaint, 0, 0, dx, dy);
+                    firstSubpath = false;
+                    paintSubpathEnd(markerToPaintType, markerToPaint, xPaint, yPaint, closed);
+                    setFirstTangent(0, 0, true);
+                    readClosingTangent(xStart, yStart, args);
+                    atSubpathStart = true;
+                    closed = false;
                     markerToPaint = nextMarker;
                     markerToPaintType = nextMarkerType;
                     continue;
@@ -122,15 +138,12 @@ final class MarkerRenderer {
                 case PathIterator.SEG_QUADTO:
                     dxOut = args[0] - x;
                     dyOut = args[1] - y;
-                    dxIn = args[2] - args[0];
-                    dyIn = args[3] - args[1];
+                    int quadraticControl = incomingControl(args, 2);
+                    dxIn = args[2] - (quadraticControl < 0 ? x : args[quadraticControl]);
+                    dyIn = args[3] - (quadraticControl < 0 ? y : args[quadraticControl + 1]);
                     if (dxOut == 0 && dyOut == 0) {
                         dxOut = args[2] - x;
                         dyOut = args[3] - y;
-                    }
-                    if (dxIn == 0 && dyIn == 0) {
-                        dxIn = args[2] - x;
-                        dyIn = args[3] - y;
                     }
                     x = args[2];
                     y = args[3];
@@ -146,16 +159,9 @@ final class MarkerRenderer {
                             dyOut = args[5] - y;
                         }
                     }
-                    dxIn = args[4] - args[2];
-                    dyIn = args[5] - args[3];
-                    if (dxIn == 0 && dyIn == 0) {
-                        dxIn = args[4] - args[0];
-                        dyIn = args[5] - args[1];
-                        if (dxIn == 0 && dyIn == 0) {
-                            dxIn = args[4] - x;
-                            dyIn = args[5] - y;
-                        }
-                    }
+                    int cubicControl = incomingControl(args, 4);
+                    dxIn = args[4] - (cubicControl < 0 ? x : args[cubicControl]);
+                    dyIn = args[5] - (cubicControl < 0 ? y : args[cubicControl + 1]);
                     x = args[4];
                     y = args[5];
                     break;
@@ -175,32 +181,112 @@ final class MarkerRenderer {
 
             boolean needToDeferPaintingDueToMissingTangent = dxOut == 0 && dyOut == 0 && dxIn == 0 && dyIn == 0;
             if (needToDeferPaintingDueToMissingTangent) {
-                pushPendingMarker(markerToPaintType, markerToPaint, xPaint, yPaint);
+                pushPendingMarker(markerToPaintType, markerToPaint, xPaint, yPaint, atSubpathStart);
             } else {
+                setFirstTangent(dxOut, dyOut, false);
                 setCurrentTangent(dxOut, dyOut);
-                paintMarker(markerToPaintType, markerToPaint, xPaint, yPaint, dx, dy, dxOut, dyOut);
+                paintVertex(markerToPaintType, markerToPaint, xPaint, yPaint, dx, dy, dxOut, dyOut, atSubpathStart);
                 setCurrentTangent(dxIn, dyIn);
             }
 
+            atSubpathStart = false;
+            closed = type == PathIterator.SEG_CLOSE;
             markerToPaint = nextMarker;
             markerToPaintType = nextMarkerType;
         }
         dx = dxIn;
         dy = dyIn;
         finishPendingMarkers();
-        paintMarker(markerToPaintType, markerToPaint, x, y, dx, dy, 0, 0);
+        paintSubpathEnd(markerToPaintType, markerToPaint, x, y, closed);
     }
 
-    private boolean isDone(@NotNull PathIterator iterator) {
-        return finishedPainting || iterator.isDone();
+    private static boolean hasAutomaticOrientation(@Nullable Marker marker) {
+        return marker != null && marker.orientation().isAutomatic();
+    }
+
+    private static int incomingControl(float @NotNull [] args, int end) {
+        for (int i = end - 2; i >= 0; i -= 2) {
+            if (args[i] != args[end] || args[i + 1] != args[end + 1]) return i;
+        }
+        return -1;
+    }
+
+    private void readClosingTangent(float startX, float startY, float @NotNull [] args) {
+        closingTangentX = 0;
+        closingTangentY = 0;
+        if (lookahead == null || lookahead.isDone()) return;
+
+        // Leave the lookahead at the next moveto, ready for the next subpath.
+        lookahead.next();
+        float x = startX;
+        float y = startY;
+        float lastX = 0;
+        float lastY = 0;
+        boolean closed = false;
+        while (!lookahead.isDone()) {
+            int type = lookahead.currentSegment(args);
+            if (type == PathIterator.SEG_MOVETO) break;
+
+            int end;
+            switch (type) {
+                case PathIterator.SEG_LINETO:
+                    end = 0;
+                    break;
+                case PathIterator.SEG_QUADTO:
+                    end = 2;
+                    break;
+                case PathIterator.SEG_CUBICTO:
+                    end = 4;
+                    break;
+                case PathIterator.SEG_CLOSE:
+                    end = -1;
+                    break;
+                default:
+                    throw new IllegalStateException();
+            }
+            float endX = end < 0 ? startX : args[end];
+            float endY = end < 0 ? startY : args[end + 1];
+            int control = end > 0 ? incomingControl(args, end) : -1;
+            float tangentX = endX - (control < 0 ? x : args[control]);
+            float tangentY = endY - (control < 0 ? y : args[control + 1]);
+            if (tangentX != 0 || tangentY != 0) {
+                lastX = tangentX;
+                lastY = tangentY;
+            }
+            x = endX;
+            y = endY;
+            closed = type == PathIterator.SEG_CLOSE;
+            lookahead.next();
+        }
+        if (closed) {
+            closingTangentX = lastX;
+            closingTangentY = lastY;
+        }
+    }
+
+    private void paintVertex(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
+            float x, float y, float dxIn, float dyIn, float dxOut, float dyOut, boolean atSubpathStart) {
+        if (atSubpathStart && (closingTangentX != 0 || closingTangentY != 0) && hasAutomaticOrientation(marker)) {
+            paintSingleMarker(markerInfo.node, context, output, type, marker, x, y,
+                    closingTangentX, closingTangentY, dxOut, dyOut, true);
+        } else {
+            paintMarker(type, marker, x, y, dxIn, dyIn, dxOut, dyOut);
+        }
+    }
+
+    private void paintSubpathEnd(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
+            float x, float y, boolean closed) {
+        if (closed) {
+            // The final vertex of a closed subpath joins the closing and opening segments.
+            paintMarker(MarkerOrientation.MarkerType.MID, marker, x, y, dx, dy, firstTangentX, firstTangentY);
+        } else {
+            paintMarker(type, marker, x, y, dx, dy, 0, 0);
+        }
     }
 
     private void paintMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
             float x, float y, float dxIn, float dyIn, float dxOut, float dyOut) {
-        if (finishedPainting || marker == null) return;
         paintSingleMarker(markerInfo.node, context, output, type, marker, x, y, dxIn, dyIn, dxOut, dyOut);
-        // If we only need to paint the start marker, we can stop after painting it.
-        finishedPainting = markerInfo.markerMid == null && markerInfo.markerEnd == null;
     }
 
     private boolean hasPendingMarkers() {
@@ -208,9 +294,15 @@ final class MarkerRenderer {
     }
 
     private void pushPendingMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
-            float x, float y) {
+            float x, float y, boolean atSubpathStart) {
         if (pendingMarkers == null) pendingMarkers = new ArrayList<>();
-        pendingMarkers.add(new PendingMarker(type, marker, x, y));
+        pendingMarkers.add(new PendingMarker(type, marker, x, y, atSubpathStart));
+    }
+
+    private void setFirstTangent(float tangentX, float tangentY, boolean first) {
+        if (!first && (firstTangentX != 0 || firstTangentY != 0)) return;
+        firstTangentX = tangentX;
+        firstTangentY = tangentY;
     }
 
     private void setCurrentTangent(float tangentX, float tangentY) {
@@ -225,7 +317,8 @@ final class MarkerRenderer {
             float dxIn = dxBefore;
             float dyIn = dyBefore;
             for (PendingMarker pending : pendingMarkers) {
-                paintMarker(pending.type, pending.marker, pending.x, pending.y, dxIn, dyIn, dxBefore, dyBefore);
+                paintVertex(pending.type, pending.marker, pending.x, pending.y, dxIn, dyIn, dxBefore, dyBefore,
+                        pending.atSubpathStart);
                 dxIn = tangentX;
                 dyIn = tangentY;
             }
@@ -253,22 +346,34 @@ final class MarkerRenderer {
         private final float x;
         private final float y;
 
-        private PendingMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker, float x, float y) {
+        private final boolean atSubpathStart;
+
+        private PendingMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker, float x, float y,
+                boolean atSubpathStart) {
             this.type = type;
             this.marker = marker;
             this.x = x;
             this.y = y;
+            this.atSubpathStart = atSubpathStart;
         }
     }
 
     static void paintSingleMarker(@NotNull ShapeNode shapeNode, @NotNull RenderContext context,
             @NotNull Output output, @Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
             float x, float y, float dxIn, float dyIn, float dxOut, float dyOut) {
+        paintSingleMarker(shapeNode, context, output, type, marker, x, y, dxIn, dyIn, dxOut, dyOut, false);
+    }
+
+    private static void paintSingleMarker(@NotNull ShapeNode shapeNode, @NotNull RenderContext context,
+            @NotNull Output output, @Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
+            float x, float y, float dxIn, float dyIn, float dxOut, float dyOut, boolean atClosedStart) {
         if (marker == null) return;
         Objects.requireNonNull(type, "type");
 
         MarkerOrientation orientation = marker.orientation();
-        float rotation = orientation.orientationFor(type, dxIn, dyIn, dxOut, dyOut);
+        float rotation = atClosedStart
+                ? orientation.orientationAtClosedStart(type, dxIn, dyIn, dxOut, dyOut)
+                : orientation.orientationFor(type, dxIn, dyIn, dxOut, dyOut);
 
         Output markerOutput = output.createChild();
         RenderContext markerContext = RenderContextAccessor.instance().deriveForChildGraphics(context);

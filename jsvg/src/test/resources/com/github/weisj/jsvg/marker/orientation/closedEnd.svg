@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="340">
+	<defs>
+		<marker id="auto" markerUnits="userSpaceOnUse" markerWidth="24"
+			markerHeight="24" refX="12" refY="12" orient="auto-start-reverse">
+			<path d="M6 8 L22 12 L6 16 L9 12 Z" fill="#204bba" opacity=".65" />
+		</marker>
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- A leading zero-length segment still borrows the first real tangent. -->
+		<path d="M30 30 H30 H100 L30 100 Z Z" marker-end="url(#auto)" />
+		<!-- A zero-length close borrows the cubic's end tangent. -->
+		<path d="M170 100 C235 100 170 35 170 100 Z"
+			marker-end="url(#auto)" />
+		<!-- End the closed subpath before starting an open one. -->
+		<path d="M30 245 H100 L30 315 Z M165 265 H245"
+			marker-mid="url(#auto)" marker-end="url(#auto)" />
+	</g>
+</svg>

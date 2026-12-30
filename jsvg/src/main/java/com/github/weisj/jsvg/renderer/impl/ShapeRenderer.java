@@ -142,7 +142,7 @@ public final class ShapeRenderer {
     private static void renderMarkers(@NotNull Output output, @NotNull RenderContext context,
             @NotNull PaintShape paintShape, @NotNull ShapeMarkerInfo markerInfo) {
         if (markerInfo.markerStart == null && markerInfo.markerMid == null && markerInfo.markerEnd == null) return;
-        new MarkerRenderer(output, context, markerInfo).render(paintShape.shape.getPathIterator(null));
+        new MarkerRenderer(output, context, markerInfo).render(paintShape.shape);
     }
 
     private static boolean isStrokeVisible(@NotNull RenderContext context,
