@@ -57,7 +57,8 @@ final class InplaceBoxBlurFilter {
         int[] buffer = new int[boxSize];
         int curr;
         int prev;
-        int scale = (1 << 24) / boxSize;
+        int half = boxSize / 2;
+        double reciprocal = Math.nextUp(1.0 / boxSize);
 
         for (int y = skipY; y < (height - skipY); y++) {
             int sp = srcOff + y * srcScanStride;
@@ -65,10 +66,10 @@ final class InplaceBoxBlurFilter {
             int rowEnd = sp + (width - skipX);
 
             int k = 0;
-            int sumA = 0;
-            int sumR = 0;
-            int sumG = 0;
-            int sumB = 0;
+            long sumA = 0;
+            long sumR = 0;
+            long sumG = 0;
+            long sumB = 0;
 
             sp += skipX;
             int end = sp + boxSize;
@@ -84,10 +85,7 @@ final class InplaceBoxBlurFilter {
             }
 
             dp += skipX + loc;
-            prev = dstPixels[dp] = (((sumA * scale) & 0xFF000000) |
-                    (((sumR * scale) & 0xFF000000) >>> 8) |
-                    (((sumG * scale) & 0xFF000000) >>> 16) |
-                    (((sumB * scale) & 0xFF000000) >>> 24));
+            prev = dstPixels[dp] = roundedPixel(sumA, sumR, sumG, sumB, half, reciprocal);
             dp++;
             k = 0;
             while (sp < rowEnd) {
@@ -106,10 +104,7 @@ final class InplaceBoxBlurFilter {
                     sumR += (curr >> 16) & 0xFF;
                     sumG += (curr >> 8) & 0xFF;
                     sumB += curr & 0xFF;
-                    prev = dstPixels[dp] = (((sumA * scale) & 0xFF000000) |
-                            (((sumR * scale) & 0xFF000000) >>> 8) |
-                            (((sumG * scale) & 0xFF000000) >>> 16) |
-                            (((sumB * scale) & 0xFF000000) >>> 24));
+                    prev = dstPixels[dp] = roundedPixel(sumA, sumR, sumG, sumB, half, reciprocal);
                 }
                 k = (k + 1) % boxSize;
                 sp++;
@@ -138,8 +133,9 @@ final class InplaceBoxBlurFilter {
         int[] buffer = new int[boxSize];
         int curr;
         int prev;
+        int half = boxSize / 2;
+        double reciprocal = Math.nextUp(1.0 / boxSize);
 
-        final int scale = (1 << 24) / boxSize;
 
         for (int x = skipX; x < (w - skipX); x++) {
             int sp = srcOff + x;
@@ -147,10 +143,10 @@ final class InplaceBoxBlurFilter {
             int colEnd = sp + (h - skipY) * srcScanStride;
 
             int k = 0;
-            int sumA = 0;
-            int sumR = 0;
-            int sumG = 0;
-            int sumB = 0;
+            long sumA = 0;
+            long sumR = 0;
+            long sumG = 0;
+            long sumB = 0;
 
             sp += skipY * srcScanStride;
             int end = sp + (boxSize * srcScanStride);
@@ -167,10 +163,7 @@ final class InplaceBoxBlurFilter {
 
 
             dp += (skipY + loc) * dstScanStride;
-            prev = dstPixels[dp] = (((sumA * scale) & 0xFF000000) |
-                    (((sumR * scale) & 0xFF000000) >>> 8) |
-                    (((sumG * scale) & 0xFF000000) >>> 16) |
-                    (((sumB * scale) & 0xFF000000) >>> 24));
+            prev = dstPixels[dp] = roundedPixel(sumA, sumR, sumG, sumB, half, reciprocal);
             dp += dstScanStride;
             k = 0;
             while (sp < colEnd) {
@@ -189,15 +182,22 @@ final class InplaceBoxBlurFilter {
                     sumR += (curr >> 16) & 0xFF;
                     sumG += (curr >> 8) & 0xFF;
                     sumB += curr & 0xFF;
-                    prev = dstPixels[dp] = (((sumA * scale) & 0xFF000000) |
-                            (((sumR * scale) & 0xFF000000) >>> 8) |
-                            (((sumG * scale) & 0xFF000000) >>> 16) |
-                            (((sumB * scale) & 0xFF000000) >>> 24));
+                    prev = dstPixels[dp] = roundedPixel(sumA, sumR, sumG, sumB, half, reciprocal);
                 }
                 k = (k + 1) % boxSize;
                 sp += srcScanStride;
                 dp += dstScanStride;
             }
         }
+    }
+
+    private static int roundedPixel(long alpha, long red, long green, long blue, int half, double reciprocal) {
+        // Bias before truncation for round-half-up. Rounding the reciprocal upward keeps
+        // exact integer quotients from falling below the boundary. The quotient is at
+        // most 255.5, so floating-point error is smaller than one step for any int box size.
+        return (int) ((alpha + half) * reciprocal) << 24
+                | (int) ((red + half) * reciprocal) << 16
+                | (int) ((green + half) * reciprocal) << 8
+                | (int) ((blue + half) * reciprocal);
     }
 }

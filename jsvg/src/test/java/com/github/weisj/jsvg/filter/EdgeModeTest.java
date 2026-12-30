@@ -185,13 +185,7 @@ class EdgeModeTest {
                             .attributes(Map.of("stdDeviation", deviation, "edgeMode", "none")).build(),
                             artwork, "x='-300' y='-300' width='800' height='800'", colorSpace);
                     String name = "edge-continuation-" + mode + "-" + deviation;
-                    BufferedImage sizeHint = new BufferedImage(TEST_WIDTH, TEST_HEIGHT, BufferedImage.TYPE_INT_ARGB);
-                    BufferedImage expectedImage = expected(
-                            new ImageSource.MemoryImageSource(name + "-ref", referenceSvg), RenderType.JSVG)
-                            .render(sizeHint);
-                    BufferedImage actualImage = actual(
-                            new ImageSource.MemoryImageSource(name, actualSvg), RenderType.JSVG).render(sizeHint);
-                    assertEquals(SUCCESS, compareImageRasterization(expectedImage, actualImage, name, 0, 0));
+                    compareSvg(name, actualSvg, referenceSvg, 0);
                 })));
     }
 
@@ -199,10 +193,17 @@ class EdgeModeTest {
     Stream<DynamicTest> noneMatchesTransparentSurroundings() {
         return Stream.of("1.5", "1.5 0", "0 1.5").map(deviation -> DynamicTest.dynamicTest("none " + deviation, () -> {
             String artwork = element("g").attributes("filter='url(#f)'").children(
-                    element("rect").attributes("x='25' y='20' width='35' height='40' fill='#e08040'"),
+                    element("rect").attributes("x='0' y='0' width='60' height='60' fill='#e08040'"),
                     element("rect").attributes("x='80' y='25' width='40' height='30' fill='#40c080'"))
                     .build();
-            compare("none", deviation, artwork, "");
+            String primitive = element("feGaussianBlur")
+                    .attributes(Map.of("stdDeviation", deviation, "edgeMode", "none")).build();
+            String colorSpace = "color-interpolation-filters='sRGB'";
+            String actualSvg = filterDocument(144, 80, primitive, artwork,
+                    "x='0' y='0' width='144' height='80'", colorSpace);
+            String referenceSvg = filterDocument(144, 80, primitive, artwork,
+                    "x='-100' y='-100' width='344' height='280'", colorSpace);
+            compareSvg("edge-mode-none-" + deviation, actualSvg, referenceSvg, 0);
         }));
     }
 
@@ -317,6 +318,10 @@ class EdgeModeTest {
     }
 
     private static void compareSvg(String name, String svg, String reference) {
+        compareSvg(name, svg, reference, 2 / 255.0);
+    }
+
+    private static void compareSvg(String name, String svg, String reference, double pixelTolerance) {
         try {
             BufferedImage sizeHint = new BufferedImage(TEST_WIDTH, TEST_HEIGHT, BufferedImage.TYPE_INT_ARGB);
             BufferedImage expectedImage = expected(
@@ -324,7 +329,7 @@ class EdgeModeTest {
             BufferedImage actualImage = actual(
                     new ImageSource.MemoryImageSource(name, svg), RenderType.JSVG).render(expectedImage);
             assertEquals(SUCCESS, compareImageRasterization(
-                    expectedImage, actualImage, name, 0, 2 / 255.0));
+                    expectedImage, actualImage, name, 0, pixelTolerance));
         } catch (IOException e) {
             throw new AssertionError("Could not render " + name, e);
         }
@@ -371,20 +376,4 @@ class EdgeModeTest {
         return artwork.build();
     }
 
-    private static void compare(String mode, String deviation, String artwork, String region) {
-        String primitive = element("feGaussianBlur")
-                .attributes(Map.of("stdDeviation", deviation, "edgeMode", mode)).build();
-        String referencePrimitive = element("feGaussianBlur").attributes(Map.of("stdDeviation", deviation)).build();
-        String svg = filterDocument(144, 80, primitive, artwork, region, "color-interpolation-filters='sRGB'");
-        // Batik does not implement Gaussian blur's edgeMode attribute. The reference instead uses
-        // ordinary Gaussian blur on artwork that explicitly supplies the required surrounding colors.
-        String reference = filterDocument(144, 80, referencePrimitive, artwork, region,
-                "color-interpolation-filters='sRGB'");
-        String name = "edge-mode-" + mode + "-" + deviation;
-        // Allow small rounding differences between the two renderers' blur implementations.
-        assertEquals(SUCCESS, compareImages(new CompareInfo(
-                expected(new ImageSource.MemoryImageSource(name + "-ref", reference),
-                        RenderType.Batik.withViewportSize(TEST_WIDTH, TEST_HEIGHT)),
-                actual(new ImageSource.MemoryImageSource(name, svg), RenderType.JSVG), 0.002, 2 / 255.0)));
-    }
 }

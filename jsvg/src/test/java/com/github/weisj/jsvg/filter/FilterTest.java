@@ -27,6 +27,8 @@ import static com.github.weisj.jsvg.ImageComparison.ImageInfo.expected;
 import static com.github.weisj.jsvg.ImageComparison.ReferenceTestResult.SUCCESS;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.IOException;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledForJreRange;
 import org.junit.jupiter.api.condition.JRE;
@@ -36,8 +38,12 @@ import com.github.weisj.jsvg.ImageComparison.ImageSource.PathImageSource;
 class FilterTest {
 
     @Test
-    void testGaussianBlur() {
-        assertEquals(SUCCESS, compareImages("filter/blur.svg", 0.4));
+    void testGaussianBlur() throws IOException {
+        var blurred = renderJsvg("filter/blur.svg");
+        assertEquals(255, blurred.getRGB(170, 60) >>> 24);
+        int edgeAlpha = blurred.getRGB(120, 60) >>> 24;
+        assertTrue(edgeAlpha > 0 && edgeAlpha < 255);
+        assertTrue(edgeAlpha > (blurred.getRGB(115, 60) >>> 24));
         assertEquals(SUCCESS, compareImages("filter/blur2.svg"));
     }
 

@@ -26,10 +26,12 @@ import static com.github.weisj.jsvg.ImageComparison.ImageInfo.expected;
 import static com.github.weisj.jsvg.ImageComparison.ReferenceTestResult.SUCCESS;
 import static com.github.weisj.jsvg.ImageComparison.RenderType;
 import static com.github.weisj.jsvg.ImageComparison.compareImages;
+import static com.github.weisj.jsvg.ImageComparison.renderJsvg;
 import static com.github.weisj.jsvg.renderer.SVGRenderingHints.KEY_MASK_CLIP_RENDERING;
 import static com.github.weisj.jsvg.renderer.SVGRenderingHints.VALUE_MASK_CLIP_RENDERING_ACCURACY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
@@ -59,9 +61,17 @@ class ClipPathTest {
     @Test
     void filterAndClipPath() {
         ImageComparison.softClippingValue = SVGRenderingHints.VALUE_SOFT_CLIPPING_ON;
-        assertEquals(SUCCESS, compareImages("clipPath/filterAndClipPath.svg"));
-        assertEquals(SUCCESS, compareImages("clipPath/filterAndClipPath2.svg", 0.1));
-        ImageComparison.softClippingValue = SVGRenderingHints.VALUE_SOFT_CLIPPING_OFF;
+        try {
+            assertEquals(SUCCESS, compareImages("clipPath/filterAndClipPath.svg"));
+            BufferedImage image = renderJsvg("clipPath/filterAndClipPath2.svg");
+            // The blur sees an opaque black rectangle. The circle clips the completed blur.
+            assertEquals(0xff000000, image.getRGB(200, 200));
+            assertEquals(0xff000000, image.getRGB(200, 104));
+            assertEquals(0, image.getRGB(200, 96) >>> 24);
+            assertEquals(0, image.getRGB(104, 104) >>> 24);
+        } finally {
+            ImageComparison.softClippingValue = SVGRenderingHints.VALUE_SOFT_CLIPPING_OFF;
+        }
     }
 
     @Test

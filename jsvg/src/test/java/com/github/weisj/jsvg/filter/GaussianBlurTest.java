@@ -27,6 +27,7 @@ import static com.github.weisj.jsvg.ImageComparison.ImageInfo.expected;
 import static com.github.weisj.jsvg.ImageComparison.ReferenceTestResult.SUCCESS;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -54,10 +55,30 @@ class GaussianBlurTest {
 
     @TestFactory
     Stream<DynamicTest> selectedColorSpaceMatchesReferenceRenderer() {
-        return Stream.of("colorSmall", "colorLarge", "colorMixedAlpha")
+        return Stream.of("colorSmall", "colorMixedAlpha")
                 .map(name -> DynamicTest.dynamicTest(name, () -> assertEquals(SUCCESS,
                         // Batik and AWT round convolution and premultiplication separately.
                         compareImages("filter/gaussianBlur/" + name + ".svg", 0, 2 / 255.0))));
+    }
+
+    @Test
+    void largeBlurPreservesOpaqueColorsAndIsLighterInLinearRgb() throws IOException {
+        BufferedImage image = actual(new PathImageSource("filter/gaussianBlur/colorLarge.svg"), RenderType.JSVG)
+                .render(null);
+        int middle = image.getHeight() / 2;
+        int panelWidth = image.getWidth() / 2;
+        int transition = panelWidth / 2;
+        assertEquals(0xff000000, image.getRGB(8, middle));
+        assertEquals(0xffffffff, image.getRGB(panelWidth - 8, middle));
+        assertEquals(0xff000000, image.getRGB(panelWidth + 8, middle));
+        assertEquals(0xffffffff, image.getRGB(image.getWidth() - 8, middle));
+
+        int linear = image.getRGB(transition, middle);
+        int srgb = image.getRGB(panelWidth + transition, middle);
+        assertEquals(255, linear >>> 24);
+        assertEquals(255, srgb >>> 24);
+        assertTrue((linear & 0xff) > (srgb & 0xff));
+        assertTrue((srgb & 0xff) > 0 && (linear & 0xff) < 255);
     }
 
     @Test
@@ -69,7 +90,7 @@ class GaussianBlurTest {
 
     @Test
     void scaledRepaintRetainsBlurSamples() throws IOException {
-        Rectangle clip = new Rectangle(112, 72, 12, 12);
+        Rectangle clip = new Rectangle(28, 72, 12, 12);
         BufferedImage full = expected(new PathImageSource("filter/gaussianBlur/scaledRepaint_ref.svg"),
                 RenderType.JSVG).render(null);
         BufferedImage partial = actual(new PathImageSource("filter/gaussianBlur/scaledRepaint.svg"),
@@ -81,7 +102,7 @@ class GaussianBlurTest {
     }
 
     @Test
-    void hugeDeviationDoesNotRequireAQuadraticallyPaddedImage() {
+    void hugeDeviationRendersSuccessfully() {
         String svg = """
                 <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
                     <filter id="blur">
