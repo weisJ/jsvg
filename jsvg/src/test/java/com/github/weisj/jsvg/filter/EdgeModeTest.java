@@ -174,10 +174,24 @@ class EdgeModeTest {
                     // surroundings have the same color, so both edge modes reproduce that continuation.
                     String artwork = element("g").attributes("filter='url(#f)'").children(
                             element("rect").attributes("x='-300' y='-300' width='800' height='800' fill='#204060'"),
-                            element("rect").attributes("x='30' y='-300' width='20' height='800' fill='#e08040'"),
+                            element("rect").attributes("x='45' y='-300' width='20' height='800' fill='#e08040'"),
                             element("rect").attributes("x='75' y='-300' width='25' height='800' fill='#40c080'"))
                             .build();
-                    compare(mode, deviation, artwork, "x='-300' y='-300' width='800' height='800'");
+                    String colorSpace = "color-interpolation-filters='sRGB'";
+                    String actualSvg = filterDocument(144, 80, element("feGaussianBlur")
+                            .attributes(Map.of("stdDeviation", deviation, "edgeMode", mode)).build(),
+                            artwork, "x='0' y='0' width='144' height='80'", colorSpace);
+                    String referenceSvg = filterDocument(144, 80, element("feGaussianBlur")
+                            .attributes(Map.of("stdDeviation", deviation, "edgeMode", "none")).build(),
+                            artwork, "x='-300' y='-300' width='800' height='800'", colorSpace);
+                    String name = "edge-continuation-" + mode + "-" + deviation;
+                    BufferedImage sizeHint = new BufferedImage(TEST_WIDTH, TEST_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+                    BufferedImage expectedImage = expected(
+                            new ImageSource.MemoryImageSource(name + "-ref", referenceSvg), RenderType.JSVG)
+                            .render(sizeHint);
+                    BufferedImage actualImage = actual(
+                            new ImageSource.MemoryImageSource(name, actualSvg), RenderType.JSVG).render(sizeHint);
+                    assertEquals(SUCCESS, compareImageRasterization(expectedImage, actualImage, name, 0, 0));
                 })));
     }
 
