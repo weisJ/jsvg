@@ -15,7 +15,7 @@
 				color-interpolation-filters="linearRGB" />
 		</filter>
 		<filter id="zero" x="0" y="0" width="1" height="1">
-			<feTurbulence type="turbulence" baseFrequency="0" />
+			<feTurbulence baseFrequency="0" />
 		</filter>
 	</defs>
 	<rect width="24" height="24" filter="url(#linear)" />

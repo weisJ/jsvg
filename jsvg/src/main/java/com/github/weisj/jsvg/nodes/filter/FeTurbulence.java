@@ -82,7 +82,7 @@ public final class FeTurbulence extends AbstractFilterPrimitive {
         // code value _at_best_).
         numOctaves = Math.min(numOctaves, 8);
 
-        type = attributeNode.getEnum("type", Type.fractalNoise);
+        type = attributeNode.getEnum("type", Type.Turbulence);
         stitchTiles = "stitch".equals(attributeNode.getValue("stitchTiles"));
     }
 
