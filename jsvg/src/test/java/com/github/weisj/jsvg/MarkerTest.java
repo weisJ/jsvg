@@ -51,6 +51,17 @@ class MarkerTest {
     }
 
     @TestFactory
+    Stream<DynamicTest> automaticOrientationMatchesReferenceArtwork() {
+        return Stream.of("lines", "quadratic", "cubic", "closed", "arcs")
+                .map(name -> DynamicTest.dynamicTest(name, () -> {
+                    String path = "marker/orientation/" + name;
+                    assertEquals(SUCCESS, compareImages(new CompareInfo(
+                            expected(new PathImageSource(path + "_ref.svg"), RenderType.JSVG),
+                            actual(new PathImageSource(path + ".svg"), RenderType.JSVG), 0, 0)));
+                }));
+    }
+
+    @TestFactory
     Stream<DynamicTest> markerAnchorsMatchReferenceArtwork() {
         return Stream.of("omittedReferences", "explicitZero", "onlyRefX", "onlyRefY", "alignedClip")
                 .flatMap(name -> Stream.of(RenderType.JSVG, RenderType.Batik)

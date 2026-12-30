@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="238">
+	<defs>
+		<marker id="auto" markerUnits="userSpaceOnUse" markerWidth="24"
+			markerHeight="24" refX="12" refY="12" orient="auto">
+			<path d="M6 8 L22 12 L6 16 L9 12 Z" fill="#204bba" opacity=".65" />
+		</marker>
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- Ordinary quadratic endpoint tangents. -->
+		<path d="M25 25 Q25 75 110 75" marker="url(#auto)" />
+		<!-- A control point coincident with the start or end uses the chord. -->
+		<path d="M25 100 Q25 100 65 140 Q65 170 65 170"
+			marker="url(#auto)" />
+		<!-- Reflected control point of a smooth quadratic. -->
+		<path d="M25 205 Q55 175 85 205 T145 205" marker="url(#auto)" />
+		<!-- A completely collapsed quadratic between nonzero segments. -->
+		<path d="M165 75 H200 Q200 75 200 75 V120" marker="url(#auto)" />
+	</g>
+</svg>

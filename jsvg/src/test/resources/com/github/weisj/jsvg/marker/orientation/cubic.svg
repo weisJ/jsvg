@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="275" height="295">
+	<defs>
+		<marker id="auto" markerUnits="userSpaceOnUse" markerWidth="24"
+			markerHeight="24" refX="12" refY="12" orient="auto">
+			<path d="M6 8 L22 12 L6 16 L9 12 Z" fill="#204bba" opacity=".65" />
+		</marker>
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- Ordinary cubic tangents followed by a reflected smooth control point. -->
+		<path d="M25 25 C25 65 65 65 95 65 S160 25 190 25"
+			marker="url(#auto)" />
+		<!-- Coincident first and last control points use the other control point. -->
+		<path d="M25 100 C25 100 25 145 95 145 C135 145 165 100 165 100"
+			marker="url(#auto)" />
+		<!-- Both controls at the start, then both controls at the end. -->
+		<path d="M25 180 C25 180 25 180 55 210 C55 250 55 250 55 250"
+			marker="url(#auto)" />
+		<!-- Coincident endpoints still have tangents if the controls differ. -->
+		<path d="M180 190 C230 190 180 150 180 190" marker="url(#auto)" />
+		<!-- Collapsed cubic borrows directions from its neighbors. -->
+		<path d="M130 270 H220 C220 270 220 270 220 270 V225"
+			marker="url(#auto)" />
+	</g>
+</svg>

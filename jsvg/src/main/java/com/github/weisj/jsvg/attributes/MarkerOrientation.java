@@ -1,7 +1,7 @@
 /*
  * MIT License
  *
- * Copyright (c) 2021-2025 Jannis Weis
+ * Copyright (c) 2021-2026 Jannis Weis
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
  * associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -49,6 +49,14 @@ public abstract class MarkerOrientation {
     public abstract float orientationFor(@NotNull MarkerType type, float dxIn, float dyIn, float dxOut,
             float dyOut);
 
+    private static float bisector(float dxIn, float dyIn, float dxOut, float dyOut) {
+        double outgoing = Math.atan2(dyOut, dxOut);
+        double incoming = Math.atan2(dyIn, dxIn);
+        if (dxIn == 0 && dyIn == 0) return (float) outgoing;
+        if (dxOut == 0 && dyOut == 0) return (float) incoming;
+        return (float) (incoming + Math.IEEEremainder(outgoing - incoming, 2 * Math.PI) / 2);
+    }
+
     private static final class AutoOrientation extends MarkerOrientation {
         private static final @NotNull AutoOrientation INSTANCE = new AutoOrientation();
 
@@ -61,7 +69,7 @@ public abstract class MarkerOrientation {
                 case END:
                     return (float) Math.atan2(dyIn, dxIn);
                 case MID:
-                    return (float) Math.atan2((dyIn + dyOut) / 2f, (dxIn + dxOut) / 2f);
+                    return bisector(dxIn, dyIn, dxOut, dyOut);
                 default:
                     throw new IllegalStateException();
             }
@@ -80,7 +88,7 @@ public abstract class MarkerOrientation {
                 case END:
                     return (float) Math.atan2(dyIn, dxIn);
                 case MID:
-                    return (float) Math.atan2((dyIn + dyOut) / 2f, (dxIn + dxOut) / 2f);
+                    return bisector(dxIn, dyIn, dxOut, dyOut);
                 default:
                     throw new IllegalStateException();
             }

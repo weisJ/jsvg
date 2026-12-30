@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="230">
+	<defs>
+		<path id="arrow" d="M-6 -4 L10 0 L-6 4 L-3 0 Z" fill="#204bba"
+			opacity=".65" />
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- Unequal adjacent edges still bisect the angle. -->
+		<path d="M25 25 H110 V65" />
+		<!-- Zero-length lines at the start, corner and end. -->
+		<path d="M25 95 H25 H110 H110 V135 V135" />
+		<!-- Bisect across zero degrees. -->
+		<path d="M25 205 L65 165 L105 205" />
+		<!-- Entirely zero-length path. -->
+		<path d="M170 165 H170 V165" />
+	</g>
+	<!-- Unequal adjacent edges still bisect the angle. -->
+	<use href="#arrow" transform="translate(25 25) rotate(0)" />
+	<use href="#arrow" transform="translate(110 25) rotate(45)" />
+	<use href="#arrow" transform="translate(110 65) rotate(90)" />
+	<!-- Zero-length lines at the start, corner and end. -->
+	<use href="#arrow" transform="translate(25 95) rotate(0)" />
+	<use href="#arrow" transform="translate(25 95) rotate(0)" />
+	<use href="#arrow" transform="translate(110 95) rotate(0)" />
+	<use href="#arrow" transform="translate(110 95) rotate(90)" />
+	<use href="#arrow" transform="translate(110 135) rotate(90)" />
+	<use href="#arrow" transform="translate(110 135) rotate(90)" />
+	<!-- Bisect across zero degrees. -->
+	<use href="#arrow" transform="translate(25 205) rotate(-45)" />
+	<use href="#arrow" transform="translate(65 165) rotate(0)" />
+	<use href="#arrow" transform="translate(105 205) rotate(45)" />
+	<!-- Entirely zero-length path. -->
+	<use href="#arrow" transform="translate(170 165) rotate(0)" />
+	<use href="#arrow" transform="translate(170 165) rotate(0)" />
+	<use href="#arrow" transform="translate(170 165) rotate(0)" />
+</svg>

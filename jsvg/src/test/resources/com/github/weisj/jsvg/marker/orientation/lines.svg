@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="230">
+	<defs>
+		<marker id="auto" markerUnits="userSpaceOnUse" markerWidth="24"
+			markerHeight="24" refX="12" refY="12" orient="auto">
+			<path d="M6 8 L22 12 L6 16 L9 12 Z" fill="#204bba" opacity=".65" />
+		</marker>
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- Unequal adjacent edges still bisect the angle. -->
+		<path d="M25 25 H110 V65" marker="url(#auto)" />
+		<!-- Zero-length lines at the start, corner and end. -->
+		<path d="M25 95 H25 H110 H110 V135 V135" marker="url(#auto)" />
+		<!-- Bisect across zero degrees. -->
+		<path d="M25 205 L65 165 L105 205" marker="url(#auto)" />
+		<!-- Entirely zero-length path. -->
+		<path d="M170 165 H170 V165" marker="url(#auto)" />
+	</g>
+</svg>

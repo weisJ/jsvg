@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="275" height="295">
+	<defs>
+		<path id="arrow" d="M-6 -4 L10 0 L-6 4 L-3 0 Z" fill="#204bba"
+			opacity=".65" />
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- Ordinary cubic tangents followed by a reflected smooth control point. -->
+		<path d="M25 25 C25 65 65 65 95 65 S160 25 190 25" />
+		<!-- Coincident first and last control points use the other control point. -->
+		<path d="M25 100 C25 100 25 145 95 145 C135 145 165 100 165 100" />
+		<!-- Both controls at the start, then both controls at the end. -->
+		<path d="M25 180 C25 180 25 180 55 210 C55 250 55 250 55 250" />
+		<!-- Coincident endpoints still have tangents if the controls differ. -->
+		<path d="M180 190 C230 190 180 150 180 190" />
+		<!-- Collapsed cubic borrows directions from its neighbors. -->
+		<path d="M130 270 H220 C220 270 220 270 220 270 V225" />
+	</g>
+	<!-- Ordinary cubic tangents followed by a reflected smooth control point. -->
+	<use href="#arrow" transform="translate(25 25) rotate(90)" />
+	<use href="#arrow" transform="translate(95 65) rotate(0)" />
+	<use href="#arrow" transform="translate(190 25) rotate(0)" />
+	<!-- Coincident first and last control points use the other control point. -->
+	<use href="#arrow" transform="translate(25 100) rotate(90)" />
+	<use href="#arrow" transform="translate(95 145) rotate(0)" />
+	<use href="#arrow"
+		transform="translate(165 100) rotate(-56.309932474)" />
+	<!-- Both controls at the start, then both controls at the end. -->
+	<use href="#arrow" transform="translate(25 180) rotate(45)" />
+	<use href="#arrow" transform="translate(55 210) rotate(67.5)" />
+	<use href="#arrow" transform="translate(55 250) rotate(90)" />
+	<!-- Coincident endpoints still have tangents if the controls differ. -->
+	<use href="#arrow" transform="translate(180 190) rotate(0)" />
+	<use href="#arrow" transform="translate(180 190) rotate(90)" />
+	<!-- Collapsed cubic borrows directions from its neighbors. -->
+	<use href="#arrow" transform="translate(130 270) rotate(0)" />
+	<use href="#arrow" transform="translate(220 270) rotate(0)" />
+	<use href="#arrow" transform="translate(220 270) rotate(-90)" />
+	<use href="#arrow" transform="translate(220 225) rotate(-90)" />
+</svg>

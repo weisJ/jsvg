@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="238">
+	<defs>
+		<path id="arrow" d="M-6 -4 L10 0 L-6 4 L-3 0 Z" fill="#204bba"
+			opacity=".65" />
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- Ordinary quadratic endpoint tangents. -->
+		<path d="M25 25 Q25 75 110 75" />
+		<!-- A control point coincident with the start or end uses the chord. -->
+		<path d="M25 100 Q25 100 65 140 Q65 170 65 170" />
+		<!-- Reflected control point of a smooth quadratic. -->
+		<path d="M25 205 Q55 175 85 205 T145 205" />
+		<!-- A completely collapsed quadratic between nonzero segments. -->
+		<path d="M165 75 H200 Q200 75 200 75 V120" />
+	</g>
+	<!-- Ordinary quadratic endpoint tangents. -->
+	<use href="#arrow" transform="translate(25 25) rotate(90)" />
+	<use href="#arrow" transform="translate(110 75) rotate(0)" />
+	<!-- A control point coincident with the start or end uses the chord. -->
+	<use href="#arrow" transform="translate(25 100) rotate(45)" />
+	<use href="#arrow" transform="translate(65 140) rotate(67.5)" />
+	<use href="#arrow" transform="translate(65 170) rotate(90)" />
+	<!-- Reflected control point of a smooth quadratic. -->
+	<use href="#arrow" transform="translate(25 205) rotate(-45)" />
+	<use href="#arrow" transform="translate(85 205) rotate(45)" />
+	<use href="#arrow" transform="translate(145 205) rotate(-45)" />
+	<!-- A completely collapsed quadratic between nonzero segments. -->
+	<use href="#arrow" transform="translate(165 75) rotate(0)" />
+	<use href="#arrow" transform="translate(200 75) rotate(0)" />
+	<use href="#arrow" transform="translate(200 75) rotate(90)" />
+	<use href="#arrow" transform="translate(200 120) rotate(90)" />
+</svg>

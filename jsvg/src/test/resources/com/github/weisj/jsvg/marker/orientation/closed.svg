@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="250">
+	<defs>
+		<marker id="auto" markerUnits="userSpaceOnUse" markerWidth="24"
+			markerHeight="24" refX="12" refY="12" orient="auto">
+			<path d="M6 8 L22 12 L6 16 L9 12 Z" fill="#204bba" opacity=".65" />
+		</marker>
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- Out-and-back segment with a close command. -->
+		<path d="M30 30 H110 Z" marker="url(#auto)" />
+		<!-- Repeated close commands do not produce extra markers. -->
+		<path d="M175 30 H245 L175 100 Z Z Z" marker="url(#auto)" />
+		<!-- A zero-length close following a cubic that returns to the start. -->
+		<path d="M50 205 C115 205 50 140 50 205 Z" marker="url(#auto)" />
+		<!-- Closed and open subpaths in the same path. -->
+		<path d="M165 145 H225 L165 205 Z M200 220 H260"
+			marker="url(#auto)" />
+	</g>
+</svg>

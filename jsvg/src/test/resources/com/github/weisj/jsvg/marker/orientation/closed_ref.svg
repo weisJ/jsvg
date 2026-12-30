@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="250">
+	<defs>
+		<path id="arrow" d="M-6 -4 L10 0 L-6 4 L-3 0 Z" fill="#204bba"
+			opacity=".65" />
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- Out-and-back segment with a close command. -->
+		<path d="M30 30 H110 Z" />
+		<!-- Repeated close commands do not produce extra markers. -->
+		<path d="M175 30 H245 L175 100 Z Z Z" />
+		<!-- A zero-length close following a cubic that returns to the start. -->
+		<path d="M50 205 C115 205 50 140 50 205 Z" />
+		<!-- Closed and open subpaths in the same path. -->
+		<path d="M165 145 H225 L165 205 Z M200 220 H260" />
+	</g>
+	<!-- Out-and-back segment with a close command. -->
+	<use href="#arrow" transform="translate(30 30) rotate(90)" />
+	<use href="#arrow" transform="translate(110 30) rotate(90)" />
+	<use href="#arrow" transform="translate(30 30) rotate(90)" />
+	<!-- Repeated close commands do not produce extra markers. -->
+	<use href="#arrow" transform="translate(175 30) rotate(-45)" />
+	<use href="#arrow" transform="translate(245 30) rotate(67.5)" />
+	<use href="#arrow" transform="translate(175 100) rotate(202.5)" />
+	<use href="#arrow" transform="translate(175 30) rotate(-45)" />
+	<!-- A zero-length close following a cubic that returns to the start. -->
+	<use href="#arrow" transform="translate(50 205) rotate(45)" />
+	<use href="#arrow" transform="translate(50 205) rotate(90)" />
+	<use href="#arrow" transform="translate(50 205) rotate(45)" />
+	<!-- Closed and open subpaths in the same path. -->
+	<use href="#arrow" transform="translate(165 145) rotate(-45)" />
+	<use href="#arrow" transform="translate(225 145) rotate(67.5)" />
+	<use href="#arrow" transform="translate(165 205) rotate(202.5)" />
+	<use href="#arrow" transform="translate(165 145) rotate(-45)" />
+	<use href="#arrow" transform="translate(200 220) rotate(0)" />
+	<use href="#arrow" transform="translate(260 220) rotate(0)" />
+</svg>

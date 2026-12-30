@@ -280,14 +280,38 @@ public final class ShapeRenderer {
                     dyOut = args[1] - y;
                     dxIn = args[2] - args[0];
                     dyIn = args[3] - args[1];
+                    if (dxOut == 0 && dyOut == 0) {
+                        dxOut = args[2] - x;
+                        dyOut = args[3] - y;
+                    }
+                    if (dxIn == 0 && dyIn == 0) {
+                        dxIn = args[2] - x;
+                        dyIn = args[3] - y;
+                    }
                     x = args[2];
                     y = args[3];
                     break;
                 case PathIterator.SEG_CUBICTO:
                     dxOut = args[0] - x;
                     dyOut = args[1] - y;
+                    if (dxOut == 0 && dyOut == 0) {
+                        dxOut = args[2] - x;
+                        dyOut = args[3] - y;
+                        if (dxOut == 0 && dyOut == 0) {
+                            dxOut = args[4] - x;
+                            dyOut = args[5] - y;
+                        }
+                    }
                     dxIn = args[4] - args[2];
                     dyIn = args[5] - args[3];
+                    if (dxIn == 0 && dyIn == 0) {
+                        dxIn = args[4] - args[0];
+                        dyIn = args[5] - args[1];
+                        if (dxIn == 0 && dyIn == 0) {
+                            dxIn = args[4] - x;
+                            dyIn = args[5] - y;
+                        }
+                    }
                     x = args[4];
                     y = args[5];
                     break;

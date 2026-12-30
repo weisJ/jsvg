@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="210">
+	<defs>
+		<path id="arrow" d="M-6 -4 L10 0 L-6 4 L-3 0 Z" fill="#204bba"
+			opacity=".65" />
+	</defs>
+	<g fill="none" stroke="#687485" stroke-width="2">
+		<!-- Quarter arc joined to a line with a different tangent. -->
+		<path d="M30 30 A35 35 0 0 1 65 65 H110" />
+		<!-- Large arc has no markers at internal curve subdivisions. -->
+		<path d="M160 100 A35 35 0 1 1 125 135" />
+		<!-- Zero radius falls back to a straight segment. -->
+		<path d="M30 165 A0 35 0 0 1 85 165" />
+	</g>
+	<!-- Quarter arc joined to a line with a different tangent. -->
+	<use href="#arrow" transform="translate(30 30) rotate(0)" />
+	<use href="#arrow" transform="translate(65 65) rotate(45)" />
+	<use href="#arrow" transform="translate(110 65) rotate(0)" />
+	<!-- Large arc has no markers at internal curve subdivisions. -->
+	<use href="#arrow" transform="translate(160 100) rotate(0)" />
+	<use href="#arrow" transform="translate(125 135) rotate(-90)" />
+	<!-- Zero radius falls back to a straight segment. -->
+	<use href="#arrow" transform="translate(30 165) rotate(0)" />
+	<use href="#arrow" transform="translate(85 165) rotate(0)" />
+</svg>
