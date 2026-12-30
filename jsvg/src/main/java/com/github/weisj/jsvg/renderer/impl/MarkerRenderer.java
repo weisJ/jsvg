@@ -25,6 +25,8 @@ import java.awt.*;
 import java.awt.geom.Path2D;
 import java.awt.geom.PathIterator;
 import java.awt.geom.Rectangle2D;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 import org.jetbrains.annotations.NotNull;
@@ -45,6 +47,13 @@ final class MarkerRenderer {
     private final @NotNull Output output;
     private final @NotNull RenderContext context;
     private final @NotNull ShapeMarkerInfo markerInfo;
+
+    private boolean finishedPainting;
+    private float dx;
+    private float dy;
+    private float lastTangentX;
+    private float lastTangentY;
+    private @Nullable List<PendingMarker> pendingMarkers;
 
     MarkerRenderer(@NotNull Output output, @NotNull RenderContext context, @NotNull ShapeMarkerInfo markerInfo) {
         this.output = output;
@@ -69,29 +78,29 @@ final class MarkerRenderer {
         Marker mid = markerInfo.markerMid;
         Marker end = markerInfo.markerEnd;
 
-        boolean onlyFirst = mid == null && end == null;
-
         Marker markerToPaint = null;
         MarkerOrientation.MarkerType markerToPaintType = null;
 
-        while (!iterator.isDone()) {
+        while (!isDone(iterator)) {
             int type = iterator.currentSegment(args);
             iterator.next();
 
-            Marker nextMarker = iterator.isDone()
-                    ? end
-                    : mid;
-            MarkerOrientation.MarkerType nextMarkerType = iterator.isDone()
+            boolean lastSegment = isDone(iterator);
+            Marker nextMarker = lastSegment ? end : mid;
+            MarkerOrientation.MarkerType nextMarkerType = lastSegment
                     ? MarkerOrientation.MarkerType.END
                     : MarkerOrientation.MarkerType.MID;
 
             float xPaint = x;
             float yPaint = y;
-            float dx = dxIn;
-            float dy = dyIn;
+            dx = dxIn;
+            dy = dyIn;
 
             switch (type) {
                 case PathIterator.SEG_MOVETO:
+                    finishPendingMarkers();
+                    lastTangentX = 0;
+                    lastTangentY = 0;
                     dxIn = 0;
                     dyIn = 0;
                     x = xStart = args[0];
@@ -100,11 +109,7 @@ final class MarkerRenderer {
                         nextMarker = start;
                         nextMarkerType = MarkerOrientation.MarkerType.START;
                     }
-                    if (markerToPaint != null) {
-                        paintSingleMarker(markerInfo.node, context, output, markerToPaintType, markerToPaint,
-                                xPaint, yPaint, 0, 0, dx, dy);
-                        if (onlyFirst) return;
-                    }
+                    paintMarker(markerToPaintType, markerToPaint, xPaint, yPaint, 0, 0, dx, dy);
                     markerToPaint = nextMarker;
                     markerToPaintType = nextMarkerType;
                     continue;
@@ -168,15 +173,92 @@ final class MarkerRenderer {
                     throw new IllegalStateException();
             }
 
-            paintSingleMarker(markerInfo.node, context, output, markerToPaintType, markerToPaint,
-                    xPaint, yPaint, dx, dy, dxOut, dyOut);
-            if (onlyFirst) return;
+            boolean needToDeferPaintingDueToMissingTangent = dxOut == 0 && dyOut == 0 && dxIn == 0 && dyIn == 0;
+            if (needToDeferPaintingDueToMissingTangent) {
+                pushPendingMarker(markerToPaintType, markerToPaint, xPaint, yPaint);
+            } else {
+                setCurrentTangent(dxOut, dyOut);
+                paintMarker(markerToPaintType, markerToPaint, xPaint, yPaint, dx, dy, dxOut, dyOut);
+                setCurrentTangent(dxIn, dyIn);
+            }
 
             markerToPaint = nextMarker;
             markerToPaintType = nextMarkerType;
         }
-        paintSingleMarker(markerInfo.node, context, output, markerToPaintType, markerToPaint,
-                x, y, dxIn, dyIn, 0, 0);
+        dx = dxIn;
+        dy = dyIn;
+        finishPendingMarkers();
+        paintMarker(markerToPaintType, markerToPaint, x, y, dx, dy, 0, 0);
+    }
+
+    private boolean isDone(@NotNull PathIterator iterator) {
+        return finishedPainting || iterator.isDone();
+    }
+
+    private void paintMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
+            float x, float y, float dxIn, float dyIn, float dxOut, float dyOut) {
+        if (finishedPainting || marker == null) return;
+        paintSingleMarker(markerInfo.node, context, output, type, marker, x, y, dxIn, dyIn, dxOut, dyOut);
+        // If we only need to paint the start marker, we can stop after painting it.
+        finishedPainting = markerInfo.markerMid == null && markerInfo.markerEnd == null;
+    }
+
+    private boolean hasPendingMarkers() {
+        return pendingMarkers != null && !pendingMarkers.isEmpty();
+    }
+
+    private void pushPendingMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
+            float x, float y) {
+        if (pendingMarkers == null) pendingMarkers = new ArrayList<>();
+        pendingMarkers.add(new PendingMarker(type, marker, x, y));
+    }
+
+    private void setCurrentTangent(float tangentX, float tangentY) {
+        if (tangentX == 0 && tangentY == 0) return;
+        if (hasPendingMarkers()) {
+            assert pendingMarkers != null;
+            boolean hasPrevious = lastTangentX != 0 || lastTangentY != 0;
+            float dxBefore = hasPrevious ? lastTangentX : tangentX;
+            float dyBefore = hasPrevious ? lastTangentY : tangentY;
+            // The first vertex has the preceding direction on both sides. Interior vertices
+            // arrive from the following direction and leave in the preceding direction.
+            float dxIn = dxBefore;
+            float dyIn = dyBefore;
+            for (PendingMarker pending : pendingMarkers) {
+                paintMarker(pending.type, pending.marker, pending.x, pending.y, dxIn, dyIn, dxBefore, dyBefore);
+                dxIn = tangentX;
+                dyIn = tangentY;
+            }
+            pendingMarkers.clear();
+
+            // The last vertex of a zero-length run takes its incoming direction from the
+            // following segment. At an ordinary corner, keep the preceding segment's end tangent.
+            dx = tangentX;
+            dy = tangentY;
+        }
+        lastTangentX = tangentX;
+        lastTangentY = tangentY;
+    }
+
+    private void finishPendingMarkers() {
+        if (!hasPendingMarkers()) return;
+        // A trailing run uses the last available direction, or positive X for an entirely empty run.
+        boolean hasTangent = lastTangentX != 0 || lastTangentY != 0;
+        setCurrentTangent(hasTangent ? lastTangentX : 1, lastTangentY);
+    }
+
+    private static final class PendingMarker {
+        private final @Nullable MarkerOrientation.MarkerType type;
+        private final @Nullable Marker marker;
+        private final float x;
+        private final float y;
+
+        private PendingMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker, float x, float y) {
+            this.type = type;
+            this.marker = marker;
+            this.x = x;
+            this.y = y;
+        }
     }
 
     static void paintSingleMarker(@NotNull ShapeNode shapeNode, @NotNull RenderContext context,
