@@ -56,7 +56,7 @@ sonarqube {
             subprojects.joinToString(",") {
                 "${it.projectDir}/build/reports/jacoco/test/jacocoTestReport.xml"
             }
-        properties["sonar.issue.ignore.multicriteria"] = "e1,e2,e3,e4,e5,e6"
+        properties["sonar.issue.ignore.multicriteria"] = "e1,e2,e3,e4,e5,e6,e7"
 
         // java:S115: Disable checking of constants names: We follow the nomenclature of the standard which
         // results in enums being camel case instead of upper snake case
@@ -80,6 +80,10 @@ sonarqube {
         // java:S9398: Nested types group related variants under their interfaces.
         properties["sonar.issue.ignore.multicriteria.e6.ruleKey"] = "java:S9398"
         properties["sonar.issue.ignore.multicriteria.e6.resourceKey"] = "**/*.java"
+
+        // java:S9395: Explicit casts do not change the precision of these conversions.
+        properties["sonar.issue.ignore.multicriteria.e7.ruleKey"] = "java:S9395"
+        properties["sonar.issue.ignore.multicriteria.e7.resourceKey"] = "**/*.java"
     }
 }
 
