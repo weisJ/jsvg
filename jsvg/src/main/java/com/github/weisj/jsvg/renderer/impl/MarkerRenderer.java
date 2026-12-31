@@ -221,8 +221,8 @@ final class MarkerRenderer {
 
         // Leave the lookahead at the next moveto, ready for the next subpath.
         lookahead.next();
-        float x = startX;
-        float y = startY;
+        float lookaheadX = startX;
+        float lookaheadY = startY;
         float lastX = 0;
         float lastY = 0;
         boolean lookaheadClosed = false;
@@ -234,14 +234,14 @@ final class MarkerRenderer {
             float endX = coordinateOr(args, end, 0, startX);
             float endY = coordinateOr(args, end, 1, startY);
             int control = incomingControl(args, end);
-            float tangentX = endX - coordinateOr(args, control, 0, x);
-            float tangentY = endY - coordinateOr(args, control, 1, y);
+            float tangentX = endX - coordinateOr(args, control, 0, lookaheadX);
+            float tangentY = endY - coordinateOr(args, control, 1, lookaheadY);
             if (tangentX != 0 || tangentY != 0) {
                 lastX = tangentX;
                 lastY = tangentY;
             }
-            x = endX;
-            y = endY;
+            lookaheadX = endX;
+            lookaheadY = endY;
             lookaheadClosed = type == PathIterator.SEG_CLOSE;
             lookahead.next();
         }
