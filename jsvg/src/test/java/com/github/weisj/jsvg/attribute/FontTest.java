@@ -207,12 +207,15 @@ class FontTest {
                 spec, MEASURE_CONTEXT, SVGFont.defaultFontFamily(), fontLoader)));
     }
 
+    @SuppressWarnings("unchecked")
     @Test
     void customFontCachesAreScopedToLoader() {
         MeasurableFontSpec spec = createFontSpec(entry("font-family", "serif"));
         SVGFont platform = FontResolver.resolve(spec, MEASURE_CONTEXT, SVGFont.defaultFontFamily(), null);
-        FontLoader first = (family, attributes) -> new Font(Font.DIALOG, Font.PLAIN, 1).deriveFont(attributes);
-        FontLoader second = (family, attributes) -> new Font(Font.MONOSPACED, Font.PLAIN, 1).deriveFont(attributes);
+        FontLoader first = (family, attributes) -> new Font(Font.DIALOG, Font.PLAIN, 1)
+                .deriveFont((Map<TextAttribute, Object>) (Object) attributes);
+        FontLoader second = (family, attributes) -> new Font(Font.MONOSPACED, Font.PLAIN, 1)
+                .deriveFont((Map<TextAttribute, Object>) (Object) attributes);
         SVGFont firstFont = FontResolver.resolve(spec, MEASURE_CONTEXT, SVGFont.defaultFontFamily(), first);
         SVGFont secondFont = FontResolver.resolve(spec, MEASURE_CONTEXT, SVGFont.defaultFontFamily(), second);
 
@@ -236,9 +239,10 @@ class FontTest {
         return new FontLoader() {
             @Override
             public @NotNull Font customFont(@NotNull String family,
-                    @NotNull Map<@NotNull TextAttribute, Object> attributes) {
+                    @NotNull Map<@NotNull Object, Object> attributes) {
                 queriedFontFamily = family;
-                return stub.deriveFont(attributes);
+                // noinspection unchecked
+                return stub.deriveFont((Map<TextAttribute, Object>) (Object) attributes);
             }
         };
     }

@@ -87,8 +87,9 @@ record WptFontSupport(@NotNull Map<String, Font> fonts) implements FontLoader {
 
     @Override
     public @Nullable Font customFont(@NotNull String family,
-            @NotNull Map<@NotNull TextAttribute, Object> attributes) {
+            @NotNull Map<@NotNull Object, Object> attributes) {
         Font font = fonts.get(family.toLowerCase(Locale.ROOT));
-        return font != null ? font.deriveFont(attributes) : null;
+        // noinspection unchecked
+        return font != null ? font.deriveFont((Map<TextAttribute, Object>) (Object) attributes) : null;
     }
 }

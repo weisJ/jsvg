@@ -47,19 +47,19 @@ public final class FontResolver {
             @NotNull MeasureContext measureContext, @NotNull String defaultFontFamily,
             @Nullable FontLoader customFontLoader) {
         // Compute font attributes only once and avoid computing them if the font has been cached.
-        Supplier<Map<@NotNull TextAttribute, Object>> attributes = new LazySupplier<>(
+        Supplier<Map<@NotNull Object, Object>> attributes = new LazySupplier<>(
                 () -> computeFontAttributes(fontSpec, measureContext));
 
         SVGFont font = resolve(fontSpec, measureContext, attributes, customFontLoader);
         if (font != null) return font;
         font = resolve(fontSpec, measureContext, attributes, DefaultFontLoader.INSTANCE);
         if (font != null) return font;
-        return new AWTSVGFont(fallbackFont(attributes.get(), defaultFontFamily));
+        return new AWTSVGFont(createAwtFont(attributes.get(), defaultFontFamily));
     }
 
     private static @Nullable SVGFont resolve(@NotNull MeasurableFontSpec fontSpec,
             @NotNull MeasureContext measureContext,
-            @NotNull Supplier<Map<@NotNull TextAttribute, Object>> attributes,
+            @NotNull Supplier<Map<@NotNull Object, Object>> attributes,
             @Nullable FontLoader loader) {
         if (loader == null) return null;
         FontCache.CacheKey key = new FontCache.CacheKey(fontSpec, measureContext);
@@ -80,31 +80,35 @@ public final class FontResolver {
     private static @NotNull Font resolveAWTFontWithoutCache(@NotNull MeasurableFontSpec fontSpec,
             @NotNull MeasureContext measureContext, @NotNull String defaultFontFamily,
             @Nullable FontLoader fontLoader) {
-        Map<@NotNull TextAttribute, Object> attributes = computeFontAttributes(fontSpec, measureContext);
+        Map<@NotNull Object, Object> attributes = computeFontAttributes(fontSpec, measureContext);
         Font font = resolveAWTFont(fontSpec, fontLoader, attributes);
         if (font != null) return font;
 
         font = resolveAWTFont(fontSpec, DefaultFontLoader.INSTANCE, attributes);
         if (font != null) return font;
 
-        return fallbackFont(attributes, defaultFontFamily);
+        return createAwtFont(attributes, defaultFontFamily);
     }
 
-    private static @NotNull Font fallbackFont(@NotNull Map<@NotNull TextAttribute, Object> attributes,
-            @NotNull String defaultFontFamily) {
-        attributes.put(TextAttribute.FAMILY, defaultFontFamily);
-        return new Font(attributes);
+    private static @NotNull Font createAwtFont(@NotNull Map<@NotNull Object, Object> attributes,
+            @NotNull String family) {
+        attributes.put(TextAttribute.FAMILY, family);
+        // AWT ignores incorrectly typed attributes, so we can cast to the expected type.
+        // noinspection unchecked
+        return new Font((Map<TextAttribute, Object>) (Object) attributes);
     }
 
-    private static @NotNull Map<@NotNull TextAttribute, Object> computeFontAttributes(
+    private static @NotNull Map<@NotNull Object, Object> computeFontAttributes(
             @NotNull MeasurableFontSpec fontSpec, @NotNull MeasureContext measureContext) {
         FontStyle style = fontSpec.style();
 
-        float weight = cssWeightToAwtWeight(fontSpec.currentWeight());
+        int cssWeight = fontSpec.currentWeight();
+        float weight = cssWeightToAwtWeight(cssWeight);
         float size = fontSpec.effectiveSize(measureContext);
         float stretch = fontSpec.stretch().orElseIfUnspecified(1).value();
 
-        Map<@NotNull TextAttribute, Object> attributes = new HashMap<>(5, 1f);
+        Map<@NotNull Object, Object> attributes = new HashMap<>(6, 1f);
+        attributes.put(FontLoader.Attribute.CSS_WEIGHT, cssWeight);
         attributes.put(TextAttribute.SIZE, size);
         attributes.put(TextAttribute.WEIGHT, weight);
         attributes.put(TextAttribute.WIDTH, stretch);
@@ -122,7 +126,7 @@ public final class FontResolver {
 
     /** Resolves and sets the first matching font family based on {@code fontSpec.families}. */
     private static @Nullable Font resolveAWTFont(@NotNull MeasurableFontSpec fontSpec,
-            @Nullable FontLoader fontLoader, @NotNull Map<@NotNull TextAttribute, Object> attributes) {
+            @Nullable FontLoader fontLoader, @NotNull Map<@NotNull Object, Object> attributes) {
         if (fontLoader == null) return null;
         for (String family : fontSpec.families()) {
             // A supplied font makes font selection deterministic, including for CSS generic families.
@@ -169,10 +173,9 @@ public final class FontResolver {
 
         @Override
         public @Nullable Font customFont(@NotNull String family,
-                @NotNull Map<@NotNull TextAttribute, Object> attributes) {
+                @NotNull Map<@NotNull Object, Object> attributes) {
             if (!isSupportedFontFamily(family)) return null;
-            attributes.put(TextAttribute.FAMILY, family);
-            return new Font(attributes);
+            return createAwtFont(attributes, family);
         }
     }
 

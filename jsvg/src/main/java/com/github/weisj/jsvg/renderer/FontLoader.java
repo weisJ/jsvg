@@ -32,10 +32,16 @@ import org.jetbrains.annotations.Nullable;
 /** Resolves custom fonts for use during rendering. */
 @ApiStatus.Experimental
 public interface FontLoader {
+    @ApiStatus.Experimental
+    enum Attribute {
+        CSS_WEIGHT
+    }
+
     /**
      * Returns a custom font for a CSS-canonicalized family, or {@code null} to use a platform font.
      * Custom fonts are cached per font loader instance.
+     * The map contains AWT {@link TextAttribute} keys and loader-specific {@link Attribute} keys.
      */
     @Nullable
-    Font customFont(@NotNull String family, @NotNull Map<@NotNull TextAttribute, Object> attributes);
+    Font customFont(@NotNull String family, @NotNull Map<@NotNull Object, Object> attributes);
 }

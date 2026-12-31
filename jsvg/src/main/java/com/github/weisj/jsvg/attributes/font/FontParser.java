@@ -242,19 +242,10 @@ public final class FontParser {
     public static @Nullable FontWeight parseWeight(@NotNull AttributeNode node) {
         final String fontWeightKey = "font-weight";
         FontWeight weight = node.getEnum(fontWeightKey, PredefinedFontWeight.Number);
-        if (weight == PredefinedFontWeight.Number) {
-            if (node.hasAttribute(fontWeightKey)) {
-                weight = new NumberFontWeight(
-                        Math.max(
-                                1, Math.min(
-                                        1000, node.getFloat(
-                                                fontWeightKey,
-                                                PredefinedFontWeight.NORMAL_WEIGHT))));
-            } else {
-                weight = null;
-            }
-        }
-        return weight;
+        if (weight != PredefinedFontWeight.Number) return weight;
+
+        float numericWeight = node.getFloat(fontWeightKey, Float.NaN);
+        return numericWeight >= 1 && numericWeight <= 1000 ? new NumberFontWeight(numericWeight) : null;
     }
 
     public static @NotNull Percentage parseStretch(@NotNull AttributeNode node) {

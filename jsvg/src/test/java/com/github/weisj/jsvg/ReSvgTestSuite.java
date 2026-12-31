@@ -40,8 +40,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
@@ -113,20 +115,30 @@ class ReSvgTestSuite {
     private static @NotNull FontLoader loadBundledFonts() {
         Map<String, Font> fonts = new HashMap<>();
         Map<String, Font> extraCondensedFonts = new HashMap<>();
+        NavigableMap<Integer, Font> notoSansWeights = new TreeMap<>();
+        Map<String, Integer> notoSansFiles = Map.of(
+                "NotoSans-Thin.ttf", 100,
+                "NotoSans-Light.ttf", 300,
+                "NotoSans-Regular.ttf", 400,
+                "NotoSans-Bold.ttf", 700,
+                "NotoSans-Black.ttf", 900);
         Path fontDir = Path.of(RESVG_TEST_SUITE_PATH).getParent().resolve("fonts");
         try (var files = Files.walk(fontDir)) {
             files.filter(p -> p.toString().endsWith(".ttf")).forEach(p -> {
                 try {
                     Font font = Font.createFont(Font.TRUETYPE_FONT, p.toFile());
+                    String fileName = p.getFileName().toString();
                     // FontResolver looks up the CSS-canonicalized (lower-cased) family name.
                     String family = font.getFamily().toLowerCase(Locale.US);
                     // A family may span multiple files; prefer the regular variant.
-                    if (p.getFileName().toString().contains("Regular") || !fonts.containsKey(family)) {
+                    if (fileName.contains("Regular") || !fonts.containsKey(family)) {
                         fonts.put(family, font);
                     }
-                    if (p.getFileName().toString().contains("ExtraCondensed")) {
+                    if (fileName.contains("ExtraCondensed")) {
                         extraCondensedFonts.put("noto sans", font);
                     }
+                    Integer weight = notoSansFiles.get(fileName);
+                    if (weight != null) notoSansWeights.put(weight, font);
                 } catch (IOException | FontFormatException e) {
                     LOGGER.warn("Failed to load font " + p, e);
                 }
@@ -136,11 +148,15 @@ class ReSvgTestSuite {
         }
         // Match the generic-family configuration used to render the ReSVG regression suite.
         // FontParser canonicalizes the first three CSS generic names to Java logical names.
-        Map.of(Font.SERIF, "noto serif", Font.SANS_SERIF, "noto sans", Font.MONOSPACED, "noto mono",
-                "cursive", "yellowtail", "fantasy", "sedgwick ave display")
+        Map.of(
+                Font.SERIF, "noto serif",
+                Font.SANS_SERIF, "noto sans",
+                Font.MONOSPACED, "noto mono",
+                "cursive", "yellowtail",
+                "fantasy", "sedgwick ave display")
                 .forEach((generic, family) -> fonts.put(generic.toLowerCase(Locale.ROOT),
                         Objects.requireNonNull(fonts.get(family), "Missing bundled font: " + family)));
-        return new BundledFontSupport(fonts, extraCondensedFonts);
+        return new BundledFontSupport(fonts, extraCondensedFonts, notoSansWeights);
     }
 
     private static @NotNull RenderType.JSVGType renderTypeWithPreProcessor(@NotNull DomProcessor preProcessor) {
@@ -186,30 +202,50 @@ class ReSvgTestSuite {
     private static class BundledFontSupport implements FontLoader {
         private final @NotNull Map<String, Font> fonts;
         private final @NotNull Map<String, Font> extraCondensedFonts;
+        private final @NotNull NavigableMap<Integer, Font> notoSansWeights;
 
         private BundledFontSupport(@NotNull Map<String, Font> fonts,
-                @NotNull Map<String, Font> extraCondensedFonts) {
+                @NotNull Map<String, Font> extraCondensedFonts, @NotNull NavigableMap<Integer, Font> notoSansWeights) {
             this.fonts = fonts;
             this.extraCondensedFonts = extraCondensedFonts;
+            this.notoSansWeights = notoSansWeights;
         }
 
+        private @NotNull Font matchNotoSansWeight(int cssWeight) {
+            var lighter = notoSansWeights.floorEntry(cssWeight);
+            var heavier = notoSansWeights.ceilingEntry(cssWeight);
+            // CSS searches toward 500 first for requests between 400 and 500.
+            if (cssWeight >= 400 && cssWeight <= 500 && heavier != null && heavier.getKey() <= 500) {
+                return heavier.getValue();
+            }
+            if (cssWeight > 500) return heavier != null ? heavier.getValue() : lighter.getValue();
+            return lighter != null ? lighter.getValue() : heavier.getValue();
+        }
 
         @Override
         public @Nullable Font customFont(@NotNull String family,
-                @NotNull Map<@NotNull TextAttribute, Object> attributes) {
+                @NotNull Map<@NotNull Object, Object> attributes) {
             Font font = fonts.get(family.toLowerCase(Locale.US));
             if (font == null) return null;
 
+            // noinspection unchecked
+            Map<TextAttribute, Object> awt = (Map<TextAttribute, Object>) (Object) attributes;
             Object width = attributes.get(TextAttribute.WIDTH);
-            if (Objects.equals(width, FontStretch.ExtraCondensed.percentage().value())
-                    && font.equals(fonts.get("noto sans"))) {
+            boolean isNotoSans = font.equals(fonts.get("noto sans"));
+            if (isNotoSans && Objects.equals(width, FontStretch.ExtraCondensed.percentage().value())) {
                 font = extraCondensedFonts.get("noto sans");
                 if (font == null) return null;
-                Map<TextAttribute, Object> remainingAttributes = new HashMap<>(attributes);
-                remainingAttributes.remove(TextAttribute.WIDTH);
-                return font.deriveFont(remainingAttributes);
+                awt.remove(TextAttribute.WIDTH);
+                return font.deriveFont(awt);
             }
-            return font.deriveFont(attributes);
+            if (isNotoSans && !notoSansWeights.isEmpty()
+                    && TextAttribute.WIDTH_REGULAR.equals(width)
+                    && TextAttribute.POSTURE_REGULAR.equals(attributes.get(TextAttribute.POSTURE))
+                    && attributes.get(FontLoader.Attribute.CSS_WEIGHT) instanceof Integer cssWeight) {
+                font = matchNotoSansWeight(cssWeight);
+                awt.remove(TextAttribute.WEIGHT);
+            }
+            return font.deriveFont(awt);
         }
     }
 
@@ -1236,13 +1272,6 @@ class ReSvgTestSuite {
     @TestFactory
     Collection<DynamicTest> text_font_weight() {
         return checkDirectory("text/font-weight", Set.of(
-                "bold.svg",
-                "bolder-with-clamping.svg",
-                "bolder-without-parent.svg",
-                "bolder.svg",
-                "lighter-with-clamping.svg",
-                "lighter-without-parent.svg",
-                "lighter.svg",
                 "850.svg",
                 "bolder-on-variable-font.svg",
                 "lighter-on-variable-font.svg"));
