@@ -52,6 +52,14 @@ final class MarkerRenderer {
     private float closingTangentX;
     private float closingTangentY;
     private boolean closed;
+    private float x;
+    private float y;
+    private float startX;
+    private float startY;
+    private float incomingTangentX;
+    private float incomingTangentY;
+    private float outgoingTangentX;
+    private float outgoingTangentY;
     private float dx;
     private float dy;
     private float firstTangentX;
@@ -73,132 +81,126 @@ final class MarkerRenderer {
         }
         float[] args = new float[6];
 
-        float x = 0;
-        float y = 0;
-        float xStart = 0;
-        float yStart = 0;
-
-        float dxIn = 0;
-        float dyIn = 0;
-        float dxOut;
-        float dyOut;
         boolean firstSubpath = true;
         SubpathPosition position = SubpathPosition.MID;
-
-        Marker start = markerInfo.markerStart;
-        Marker mid = markerInfo.markerMid;
-        Marker end = markerInfo.markerEnd;
-
         Marker markerToPaint = null;
         MarkerOrientation.MarkerType markerToPaintType = null;
 
         while (!iterator.isDone()) {
             int type = iterator.currentSegment(args);
             iterator.next();
+            MarkerOrientation.MarkerType nextMarkerType = nextMarkerType(type, firstSubpath, iterator.isDone());
 
-            boolean lastSegment = iterator.isDone();
-            Marker nextMarker = lastSegment ? end : mid;
-            MarkerOrientation.MarkerType nextMarkerType = lastSegment
-                    ? MarkerOrientation.MarkerType.END
-                    : MarkerOrientation.MarkerType.MID;
-
-            float xPaint = x;
-            float yPaint = y;
-            dx = dxIn;
-            dy = dyIn;
-
-            switch (type) {
-                case PathIterator.SEG_MOVETO:
-                    finishPendingMarkers();
-                    lastTangentX = 0;
-                    lastTangentY = 0;
-                    dxIn = 0;
-                    dyIn = 0;
-                    x = xStart = args[0];
-                    y = yStart = args[1];
-                    if (markerInfo.shouldPaintStartEndMarkersInMiddle || firstSubpath) {
-                        nextMarker = start;
-                        nextMarkerType = MarkerOrientation.MarkerType.START;
-                    }
-                    firstSubpath = false;
-                    paintVertex(markerToPaintType, markerToPaint, xPaint, yPaint, dx, dy, 0, 0,
-                            SubpathPosition.END);
-                    setFirstTangent(0, 0, true);
-                    readClosingTangent(xStart, yStart, args);
-                    position = SubpathPosition.START;
-                    closed = false;
-                    markerToPaint = nextMarker;
-                    markerToPaintType = nextMarkerType;
-                    continue;
-                case PathIterator.SEG_LINETO:
-                    dxOut = dxIn = args[0] - x;
-                    dyOut = dyIn = args[1] - y;
-                    x = args[0];
-                    y = args[1];
-                    break;
-                case PathIterator.SEG_QUADTO:
-                    dxOut = args[0] - x;
-                    dyOut = args[1] - y;
-                    int quadraticControl = incomingControl(args, 2);
-                    dxIn = args[2] - (quadraticControl < 0 ? x : args[quadraticControl]);
-                    dyIn = args[3] - (quadraticControl < 0 ? y : args[quadraticControl + 1]);
-                    if (dxOut == 0 && dyOut == 0) {
-                        dxOut = args[2] - x;
-                        dyOut = args[3] - y;
-                    }
-                    x = args[2];
-                    y = args[3];
-                    break;
-                case PathIterator.SEG_CUBICTO:
-                    dxOut = args[0] - x;
-                    dyOut = args[1] - y;
-                    if (dxOut == 0 && dyOut == 0) {
-                        dxOut = args[2] - x;
-                        dyOut = args[3] - y;
-                        if (dxOut == 0 && dyOut == 0) {
-                            dxOut = args[4] - x;
-                            dyOut = args[5] - y;
-                        }
-                    }
-                    int cubicControl = incomingControl(args, 4);
-                    dxIn = args[4] - (cubicControl < 0 ? x : args[cubicControl]);
-                    dyIn = args[5] - (cubicControl < 0 ? y : args[cubicControl + 1]);
-                    x = args[4];
-                    y = args[5];
-                    break;
-                case PathIterator.SEG_CLOSE:
-                    dxOut = dxIn = xStart - x;
-                    dyOut = dyIn = yStart - y;
-                    x = xStart;
-                    y = yStart;
-                    if (markerInfo.shouldPaintStartEndMarkersInMiddle) {
-                        nextMarker = end;
-                        nextMarkerType = MarkerOrientation.MarkerType.END;
-                    }
-                    break;
-                default:
-                    throw new IllegalStateException();
-            }
-
-            boolean needToDeferPaintingDueToMissingTangent = dxOut == 0 && dyOut == 0 && dxIn == 0 && dyIn == 0;
-            if (needToDeferPaintingDueToMissingTangent) {
-                pushPendingMarker(markerToPaintType, markerToPaint, xPaint, yPaint, position);
+            float paintX = x;
+            float paintY = y;
+            dx = incomingTangentX;
+            dy = incomingTangentY;
+            if (type == PathIterator.SEG_MOVETO) {
+                beginSubpath(markerToPaintType, markerToPaint, paintX, paintY, args);
+                firstSubpath = false;
+                position = SubpathPosition.START;
             } else {
-                setFirstTangent(dxOut, dyOut, false);
-                setCurrentTangent(dxOut, dyOut);
-                paintVertex(markerToPaintType, markerToPaint, xPaint, yPaint, dx, dy, dxOut, dyOut, position);
-                setCurrentTangent(dxIn, dyIn);
+                advanceSegment(type, args);
+                paintSegmentStart(markerToPaintType, markerToPaint, paintX, paintY, position);
+                position = SubpathPosition.MID;
+                closed = type == PathIterator.SEG_CLOSE;
             }
-
-            position = SubpathPosition.MID;
-            closed = type == PathIterator.SEG_CLOSE;
-            markerToPaint = nextMarker;
+            markerToPaint = markerForType(nextMarkerType);
             markerToPaintType = nextMarkerType;
         }
-        dx = dxIn;
-        dy = dyIn;
+        dx = incomingTangentX;
+        dy = incomingTangentY;
         finishPendingMarkers();
         paintVertex(markerToPaintType, markerToPaint, x, y, dx, dy, 0, 0, SubpathPosition.END);
+    }
+
+    private @NotNull MarkerOrientation.MarkerType nextMarkerType(int type, boolean firstSubpath, boolean lastSegment) {
+        if (type == PathIterator.SEG_MOVETO && (firstSubpath || markerInfo.shouldPaintStartEndMarkersInMiddle)) {
+            return MarkerOrientation.MarkerType.START;
+        }
+        if (lastSegment || (type == PathIterator.SEG_CLOSE && markerInfo.shouldPaintStartEndMarkersInMiddle)) {
+            return MarkerOrientation.MarkerType.END;
+        }
+        return MarkerOrientation.MarkerType.MID;
+    }
+
+    private @Nullable Marker markerForType(@NotNull MarkerOrientation.MarkerType type) {
+        switch (type) {
+            case START:
+                return markerInfo.markerStart;
+            case MID:
+                return markerInfo.markerMid;
+            case END:
+                return markerInfo.markerEnd;
+            default:
+                throw new IllegalStateException();
+        }
+    }
+
+    private void beginSubpath(@Nullable MarkerOrientation.MarkerType previousType, @Nullable Marker previousMarker,
+            float previousX, float previousY, float @NotNull [] args) {
+        finishPendingMarkers();
+        lastTangentX = 0;
+        lastTangentY = 0;
+        incomingTangentX = 0;
+        incomingTangentY = 0;
+        x = startX = args[0];
+        y = startY = args[1];
+        paintVertex(previousType, previousMarker, previousX, previousY, dx, dy, 0, 0, SubpathPosition.END);
+        setFirstTangent(0, 0, true);
+        readClosingTangent(startX, startY, args);
+        closed = false;
+    }
+
+    private void advanceSegment(int type, float @NotNull [] args) {
+        switch (type) {
+            case PathIterator.SEG_LINETO:
+                advanceLine(args[0], args[1]);
+                break;
+            case PathIterator.SEG_QUADTO:
+                advanceCurve(args, 2);
+                break;
+            case PathIterator.SEG_CUBICTO:
+                advanceCurve(args, 4);
+                break;
+            case PathIterator.SEG_CLOSE:
+                advanceLine(startX, startY);
+                break;
+            default:
+                throw new IllegalStateException();
+        }
+    }
+
+    private void advanceLine(float endX, float endY) {
+        outgoingTangentX = incomingTangentX = endX - x;
+        outgoingTangentY = incomingTangentY = endY - y;
+        x = endX;
+        y = endY;
+    }
+
+    private void advanceCurve(float @NotNull [] args, int end) {
+        for (int i = 0; i <= end; i += 2) {
+            outgoingTangentX = args[i] - x;
+            outgoingTangentY = args[i + 1] - y;
+            if (outgoingTangentX != 0 || outgoingTangentY != 0) break;
+        }
+        int control = incomingControl(args, end);
+        incomingTangentX = args[end] - coordinateOr(args, control, 0, x);
+        incomingTangentY = args[end + 1] - coordinateOr(args, control, 1, y);
+        x = args[end];
+        y = args[end + 1];
+    }
+
+    private void paintSegmentStart(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
+            float paintX, float paintY, @NotNull SubpathPosition position) {
+        if (outgoingTangentX == 0 && outgoingTangentY == 0 && incomingTangentX == 0 && incomingTangentY == 0) {
+            pushPendingMarker(type, marker, paintX, paintY, position);
+            return;
+        }
+        setFirstTangent(outgoingTangentX, outgoingTangentY, false);
+        setCurrentTangent(outgoingTangentX, outgoingTangentY);
+        paintVertex(type, marker, paintX, paintY, dx, dy, outgoingTangentX, outgoingTangentY, position);
+        setCurrentTangent(incomingTangentX, incomingTangentY);
     }
 
     private static boolean hasAutomaticOrientation(@Nullable Marker marker) {
@@ -228,28 +230,12 @@ final class MarkerRenderer {
             int type = lookahead.currentSegment(args);
             if (type == PathIterator.SEG_MOVETO) break;
 
-            int end;
-            switch (type) {
-                case PathIterator.SEG_LINETO:
-                    end = 0;
-                    break;
-                case PathIterator.SEG_QUADTO:
-                    end = 2;
-                    break;
-                case PathIterator.SEG_CUBICTO:
-                    end = 4;
-                    break;
-                case PathIterator.SEG_CLOSE:
-                    end = -1;
-                    break;
-                default:
-                    throw new IllegalStateException();
-            }
-            float endX = end < 0 ? startX : args[end];
-            float endY = end < 0 ? startY : args[end + 1];
-            int control = end > 0 ? incomingControl(args, end) : -1;
-            float tangentX = endX - (control < 0 ? x : args[control]);
-            float tangentY = endY - (control < 0 ? y : args[control + 1]);
+            int end = segmentEndIndex(type);
+            float endX = coordinateOr(args, end, 0, startX);
+            float endY = coordinateOr(args, end, 1, startY);
+            int control = incomingControl(args, end);
+            float tangentX = endX - coordinateOr(args, control, 0, x);
+            float tangentY = endY - coordinateOr(args, control, 1, y);
             if (tangentX != 0 || tangentY != 0) {
                 lastX = tangentX;
                 lastY = tangentY;
@@ -263,6 +249,25 @@ final class MarkerRenderer {
             closingTangentX = lastX;
             closingTangentY = lastY;
         }
+    }
+
+    private static int segmentEndIndex(int type) {
+        switch (type) {
+            case PathIterator.SEG_LINETO:
+                return 0;
+            case PathIterator.SEG_QUADTO:
+                return 2;
+            case PathIterator.SEG_CUBICTO:
+                return 4;
+            case PathIterator.SEG_CLOSE:
+                return -1;
+            default:
+                throw new IllegalStateException();
+        }
+    }
+
+    private static float coordinateOr(float @NotNull [] args, int point, int axis, float fallback) {
+        return point < 0 ? fallback : args[point + axis];
     }
 
     private void paintVertex(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
