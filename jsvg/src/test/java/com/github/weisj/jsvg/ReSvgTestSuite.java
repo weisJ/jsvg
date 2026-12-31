@@ -1374,7 +1374,6 @@ class ReSvgTestSuite {
     @TestFactory
     Collection<DynamicTest> text_textLength() {
         return checkDirectory("text/textLength", Set.of(
-                "75percent.svg",
                 "arabic-with-lengthAdjust.svg",
                 "arabic.svg",
                 "on-a-single-tspan.svg"));

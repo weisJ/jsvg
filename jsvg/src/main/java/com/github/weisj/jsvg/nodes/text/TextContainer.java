@@ -67,7 +67,7 @@ abstract class TextContainer<T> extends BaseContainerNode<T>
         super.build(attributeNode);
         fontSpec = FontParser.parseFontSpec(attributeNode);
         lengthAdjust = attributeNode.getEnum("lengthAdjust", LengthAdjust.Spacing);
-        textLength = attributeNode.getLength("textLength", PercentageDimension.NONE, Length.UNSPECIFIED);
+        textLength = attributeNode.getLength("textLength", PercentageDimension.LENGTH, Length.UNSPECIFIED);
         if (textLength.raw() < 0) textLength = Length.UNSPECIFIED;
 
         isVisible = Renderable.parseVisibility(attributeNode);
