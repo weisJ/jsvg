@@ -224,7 +224,8 @@ public final class SVGDocumentBuilder {
                     .loadElement(ParsedElement.class, href, parsedDocument);
             // External targets keep their own document's build and stylesheet scope.
             if (useTarget == null || useTarget.document() != parsedDocument
-                    || parsedDocument.hasUseTarget(useTarget)) continue;
+                    || parsedDocument.hasUseTarget(useTarget))
+                continue;
 
             if (useTarget.selectorsUseElementPositionInDom()) {
                 parsedDocument.registerUseTarget(
