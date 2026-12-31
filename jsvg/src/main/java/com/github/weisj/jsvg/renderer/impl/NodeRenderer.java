@@ -87,7 +87,7 @@ public final class NodeRenderer {
 
     private static final class RenderSetup {
         private RenderContext context;
-        private Output output;
+        private final Output output;
         private ElementBounds elementBounds;
 
         private RenderSetup(@NotNull RenderContext context, @NotNull Output output,
