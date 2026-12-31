@@ -144,7 +144,7 @@ class TextTest {
     }
 
     @Test
-    void testExtractingText() throws Exception {
+    void testExtractingText() {
         String path = "text/extractText.svg";
         URL url = Objects.requireNonNull(ImageComparison.class.getResource(path), path);
         SVGDocument document = Objects.requireNonNull(new SVGLoader().load(url));
@@ -185,7 +185,7 @@ class TextTest {
     }
 
     @Test
-    void testExtractingGlyphRunsText() throws Exception {
+    void testExtractingGlyphRunsText() {
         String path = "text/extractText2.svg";
         URL url = Objects.requireNonNull(ImageComparison.class.getResource(path), path);
         SVGDocument document = Objects.requireNonNull(new SVGLoader().load(url));
