@@ -400,22 +400,37 @@ public final class ImageComparison {
         return compareImageRasterization(expected, actual, name, tolerance, channelTolerance, false);
     }
 
+    static void deleteStaleResultImages(@NotNull CompareInfo info, long runStartMillis) {
+        new ResultImages(info.name()).deleteBefore(runStartMillis);
+    }
+
+    private record ResultImages(String name, File diff, File expected, File actual) {
+        private ResultImages(String name) {
+            this(name, name.replaceAll("[- /]", "_"));
+        }
+
+        private ResultImages(String name, String baseName) {
+            this(name, new File(baseName + "_diff.png"), new File(baseName + "_expected.png"),
+                    new File(baseName + "_actual.png"));
+        }
+
+        private void deleteBefore(long cutoffMillis) {
+            try {
+                for (File file : new File[] {diff, expected, actual}) {
+                    if (file.lastModified() < cutoffMillis) Files.deleteIfExists(file.toPath());
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException("Unable to remove previous comparison images for " + name, e);
+            }
+        }
+    }
+
     private static @NotNull ReferenceTestResult compareImageRasterization(
             @NotNull BufferedImage expected, @NotNull BufferedImage actual,
             @NotNull String name, double tolerance, @NotNull ChannelTolerance channelTolerance,
             boolean allowMeanDifference) {
-        String baseName = name.replaceAll("[- /]", "_");
-        File diffFile = new File(baseName + "_diff.png");
-        File expectedFile = new File(baseName + "_expected.png");
-        File actualFile = new File(baseName + "_actual.png");
-
-        try {
-            Files.deleteIfExists(diffFile.toPath());
-            Files.deleteIfExists(expectedFile.toPath());
-            Files.deleteIfExists(actualFile.toPath());
-        } catch (IOException e) {
-            throw new UncheckedIOException("Unable to remove previous comparison images for " + name, e);
-        }
+        var resultImages = new ResultImages(name);
+        resultImages.deleteBefore(Long.MAX_VALUE);
 
         int width = expected.getWidth();
         int height = expected.getHeight();
@@ -457,9 +472,9 @@ public final class ImageComparison {
             var comparison = new com.github.romankh3.image.comparison.ImageComparison(comparisonMask, actual)
                     .setPixelToleranceLevel(0)
                     .compareImages();
-            ImageComparisonUtil.saveImage(diffFile, comparison.getResult());
-            ImageComparisonUtil.saveImage(expectedFile, expected);
-            ImageComparisonUtil.saveImage(actualFile, actual);
+            ImageComparisonUtil.saveImage(resultImages.diff(), comparison.getResult());
+            ImageComparisonUtil.saveImage(resultImages.expected(), expected);
+            ImageComparisonUtil.saveImage(resultImages.actual(), actual);
             int first = mismatches.nextSetBit(0);
             int x = first % width;
             int y = first / width;

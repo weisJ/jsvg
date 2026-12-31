@@ -49,6 +49,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.function.Executable;
+import org.opentest4j.TestAbortedException;
 
 import com.github.weisj.jsvg.ImageComparison.RenderType;
 import com.github.weisj.jsvg.attributes.font.FontStretch;
@@ -62,6 +63,7 @@ class ReSvgTestSuite {
 
     private static final Logger LOGGER = Logging.getLogger(ReSvgTestSuite.class);
     private static final String RESVG_TEST_SUITE_PATH = System.getenv("RESVG_TEST_SUITE_PATH");
+    private static final long RUN_START_MILLIS = System.currentTimeMillis();
 
     // JSVG render type carrying the fonts bundled with the suite (set up in @BeforeAll).
     private static @NotNull RenderType.JSVGType jsvgRenderType = RenderType.JSVG;
@@ -1492,7 +1494,6 @@ class ReSvgTestSuite {
 
         @Override
         public void execute() throws Throwable {
-            assumeTrue(!excluded, "Excluded resvg reference test: " + testFile.getFileName());
             var pngRef = testFile.resolveSibling(testFile.getFileName().toString().replace(".svg", ".png"));
             var undefinedBehaviorDetector = new UndefinedBehaviorDetector();
             var compareInfo = new ImageComparison.CompareInfo(
@@ -1500,11 +1501,18 @@ class ReSvgTestSuite {
                             RenderType.DiskImage),
                     actual(new UrlImageSource(testFile.toUri().toURL()),
                             renderTypeWithPreProcessor(undefinedBehaviorDetector)));
+            if (excluded) {
+                // Fixtures in different directories can share result filenames.
+                ImageComparison.deleteStaleResultImages(compareInfo, RUN_START_MILLIS);
+                throw new TestAbortedException("Excluded resvg reference test: " + testFile.getFileName());
+            }
             var expectedImage = compareInfo.expected().render(null);
             var actualImage = assertDoesNotThrow(() -> compareInfo.actual().render(expectedImage));
 
-            assumeTrue(!undefinedBehaviorDetector.isUndefinedBehavior(),
-                    "Undefined behavior resvg reference test: " + testFile.getFileName());
+            if (undefinedBehaviorDetector.isUndefinedBehavior()) {
+                ImageComparison.deleteStaleResultImages(compareInfo, RUN_START_MILLIS);
+                throw new TestAbortedException("Undefined behavior resvg reference test: " + testFile.getFileName());
+            }
             var result = ImageComparison.compareImageRasterization(
                     expectedImage, actualImage, compareInfo);
             assertEquals(SUCCESS, result);
