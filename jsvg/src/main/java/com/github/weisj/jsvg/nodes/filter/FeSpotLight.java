@@ -66,7 +66,7 @@ public final class FeSpotLight extends FePointLight {
             directionZ = dz / length;
         }
 
-        specularExponent = attributeNode.getNonNegativeFloat("specularExponent", 1);
+        specularExponent = attributeNode.getFloat("specularExponent", 1);
         String limitingConeAngle = attributeNode.getValue("limitingConeAngle");
         if (limitingConeAngle != null) {
             limitingConeCos = Math.cos(Math.toRadians(attributeNode.getFloat("limitingConeAngle", 0)));
