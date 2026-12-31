@@ -1,0 +1,50 @@
+name: Sonarcloud fork PR
+run-name: Sonarcloud PR #${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}
+
+on:
+  pull_request_target:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonarcloud-fork-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze reviewed fork commit
+    if: github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    environment: sonarcloud-fork-pr
+    steps:
+      # Approval trusts the build scripts and tests at this exact revision.
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/checkout-test-suites
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: 21
+      - name: Build and collect coverage
+        run: xvfb-run ./gradlew build jacocoTestReport -PskipSpotless --info
+      - name: Analyze
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          PR_REVISION: ${{ github.event.pull_request.head.sha }}
+        run: |
+          ./gradlew sonar -PskipSpotless --info \
+            "-Dsonar.pullrequest.key=$PR_NUMBER" \
+            "-Dsonar.pullrequest.branch=$PR_BRANCH" \
+            "-Dsonar.pullrequest.base=$PR_BASE" \
+            "-Dsonar.scm.revision=$PR_REVISION"
