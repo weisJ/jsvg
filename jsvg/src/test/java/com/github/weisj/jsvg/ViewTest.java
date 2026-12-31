@@ -121,8 +121,9 @@ class ViewTest {
     void exposesDeclaredViewNamesInDocumentOrder() {
         SVGDocument document = loadDocument();
 
-        assertIterableEquals(List.of("right", "rightInherited"), document.viewNames());
-        assertThrows(UnsupportedOperationException.class, () -> document.viewNames().remove("right"));
+        var viewNames = document.viewNames();
+        assertIterableEquals(List.of("right", "rightInherited"), viewNames);
+        assertThrows(UnsupportedOperationException.class, () -> viewNames.remove("right"));
     }
 
     private static BufferedImage render(View view) {
