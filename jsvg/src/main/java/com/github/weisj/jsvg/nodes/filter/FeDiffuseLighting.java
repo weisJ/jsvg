@@ -160,7 +160,7 @@ public final class FeDiffuseLighting extends AbstractFilterPrimitive implements 
 
     private final class DiffuseLightingOp implements BufferedImageOp {
 
-        private final @NotNull LightSource lightSource;
+        private final @NotNull LightSource operationLightSource;
         private final @NotNull AffineTransform imageToPrimitive;
         private final @NotNull Point2D.Double sampleStep;
         private final boolean swappedAxes;
@@ -170,10 +170,10 @@ public final class FeDiffuseLighting extends AbstractFilterPrimitive implements 
         private final @Nullable ColorInterpolation colorInterpolation;
         private final @NotNull Color computedLightColor;
 
-        private DiffuseLightingOp(@NotNull LightSource lightSource, @NotNull Color computedLightColor,
+        private DiffuseLightingOp(@NotNull LightSource operationLightSource, @NotNull Color computedLightColor,
                 @NotNull AffineTransform primitiveToImage,
                 @NotNull Rectangle2D inputRegion, @Nullable ColorInterpolation colorInterpolation) {
-            this.lightSource = lightSource;
+            this.operationLightSource = operationLightSource;
             this.inputRegion = inputRegion;
             imageToPrimitive = GeometryUtil.createInverse(primitiveToImage);
             sampleStep = samplingStep(primitiveToImage);
@@ -234,7 +234,7 @@ public final class FeDiffuseLighting extends AbstractFilterPrimitive implements 
                     // Light positions, heights and normals share the primitive coordinate system.
                     primitivePoint.setLocation(x + 0.5, y + 0.5);
                     imageToPrimitive.transform(primitivePoint, primitivePoint);
-                    LightSource.Light light = lightSource.lightAt(primitivePoint.x, primitivePoint.y, z);
+                    LightSource.Light light = operationLightSource.lightAt(primitivePoint.x, primitivePoint.y, z);
                     // D = kd * (N dot L) * light color; output alpha is always one.
                     double diffuse = diffuseConstant * light.intensity *
                             diffuseAt(samples, x, y, light);
