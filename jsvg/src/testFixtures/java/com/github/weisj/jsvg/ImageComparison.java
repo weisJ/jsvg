@@ -390,7 +390,13 @@ public final class ImageComparison {
 
     static @NotNull ReferenceTestResult compareImageRasterization(
             @NotNull BufferedImage expected, @NotNull BufferedImage actual, @NotNull CompareInfo info) {
-        return compareImageRasterization(expected, actual, info.name(), info.tolerance(), info.channelTolerance(),
+        return compareImageRasterization(expected, actual, info, info.name());
+    }
+
+    static @NotNull ReferenceTestResult compareImageRasterization(
+            @NotNull BufferedImage expected, @NotNull BufferedImage actual, @NotNull CompareInfo info,
+            @NotNull String name) {
+        return compareImageRasterization(expected, actual, name, info.tolerance(), info.channelTolerance(),
                 info.allowMeanDifference());
     }
 
@@ -400,8 +406,8 @@ public final class ImageComparison {
         return compareImageRasterization(expected, actual, name, tolerance, channelTolerance, false);
     }
 
-    static void deleteStaleResultImages(@NotNull CompareInfo info, long runStartMillis) {
-        new ResultImages(info.name()).deleteBefore(runStartMillis);
+    static void deleteStaleResultImages(@NotNull String name, long runStartMillis) {
+        new ResultImages(name).deleteBefore(runStartMillis);
     }
 
     private record ResultImages(String name, File diff, File expected, File actual) {

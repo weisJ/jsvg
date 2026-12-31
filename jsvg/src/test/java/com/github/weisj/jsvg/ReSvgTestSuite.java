@@ -1501,20 +1501,23 @@ class ReSvgTestSuite {
                             RenderType.DiskImage),
                     actual(new UrlImageSource(testFile.toUri().toURL()),
                             renderTypeWithPreProcessor(undefinedBehaviorDetector)));
+            String resultName = "resvg/" + Path.of(RESVG_TEST_SUITE_PATH).relativize(testFile).toString()
+                    .replace('\\', '/');
+            // Remove images from older runs that used only the fixture filename.
+            ImageComparison.deleteStaleResultImages(compareInfo.name(), RUN_START_MILLIS);
             if (excluded) {
-                // Fixtures in different directories can share result filenames.
-                ImageComparison.deleteStaleResultImages(compareInfo, RUN_START_MILLIS);
+                ImageComparison.deleteStaleResultImages(resultName, RUN_START_MILLIS);
                 throw new TestAbortedException("Excluded resvg reference test: " + testFile.getFileName());
             }
             var expectedImage = compareInfo.expected().render(null);
             var actualImage = assertDoesNotThrow(() -> compareInfo.actual().render(expectedImage));
 
             if (undefinedBehaviorDetector.isUndefinedBehavior()) {
-                ImageComparison.deleteStaleResultImages(compareInfo, RUN_START_MILLIS);
+                ImageComparison.deleteStaleResultImages(resultName, RUN_START_MILLIS);
                 throw new TestAbortedException("Undefined behavior resvg reference test: " + testFile.getFileName());
             }
             var result = ImageComparison.compareImageRasterization(
-                    expectedImage, actualImage, compareInfo);
+                    expectedImage, actualImage, compareInfo, resultName);
             assertEquals(SUCCESS, result);
         }
     }
