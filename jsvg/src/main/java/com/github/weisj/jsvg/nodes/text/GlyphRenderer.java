@@ -38,6 +38,7 @@ import com.github.weisj.jsvg.attributes.VectorEffect;
 import com.github.weisj.jsvg.attributes.font.SVGFont;
 import com.github.weisj.jsvg.attributes.text.AlignmentBaseline;
 import com.github.weisj.jsvg.attributes.text.DominantBaseline;
+import com.github.weisj.jsvg.geometry.size.Length;
 import com.github.weisj.jsvg.renderer.MeasureContext;
 import com.github.weisj.jsvg.renderer.RenderContext;
 import com.github.weisj.jsvg.renderer.impl.ShapeRenderer;
@@ -104,6 +105,8 @@ final class GlyphRenderer {
 
         Path2D glyphPath = new Path2D.Float();
         Point2D.Float layoutStart = cursor.currentLocation(measure);
+        float firstGlyphX = Length.UNSPECIFIED_RAW;
+        float minGlyphX = Float.POSITIVE_INFINITY;
         List<AbstractGlyphRun.PaintableEmoji> emojis = null;
 
         boolean isLastSegment = segment.isLastSegmentInParent();
@@ -131,6 +134,12 @@ final class GlyphRenderer {
             previousCodepoint = codepoint;
 
             AffineTransform glyphTransform = cursor.advance(measure, glyph);
+            if (glyphTransform != null) {
+                float glyphX = (float) glyphTransform.getTranslateX();
+                if (i == 0) firstGlyphX = glyphX;
+                // Negative spacing can place a later glyph to the left of the first one.
+                minGlyphX = Math.min(minGlyphX, Math.min(glyphX, cursor.x));
+            }
 
             boolean skipSpacing = lastCodepoint && shouldSkipLastSpacing;
             if (!skipSpacing) cursor.advanceSpacing(letterSpacing);
@@ -172,7 +181,7 @@ final class GlyphRenderer {
                 layoutStart.x, paintBounds.getY(),
                 layoutEnd.x - layoutStart.x, paintBounds.getHeight());
         return new GlyphRun(glyphPath,
-                new AbstractGlyphRun.Metrics(paintBounds, layoutBounds),
+                new AbstractGlyphRun.Metrics(paintBounds, layoutBounds, firstGlyphX, minGlyphX),
                 emojis != null ? emojis : Collections.emptyList());
     }
 

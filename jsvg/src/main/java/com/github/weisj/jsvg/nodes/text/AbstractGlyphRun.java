@@ -41,19 +41,27 @@ class AbstractGlyphRun<T extends Shape> {
     static class Metrics {
         final @NotNull Rectangle2D paintBounds;
         final @NotNull Rectangle2D layoutBounds;
+        float firstGlyphX;
+        float minGlyphX;
 
-        Metrics(@NotNull Rectangle2D paintBounds, @NotNull Rectangle2D layoutBounds) {
+        Metrics(@NotNull Rectangle2D paintBounds, @NotNull Rectangle2D layoutBounds,
+                float firstGlyphX, float minGlyphX) {
             this.paintBounds = paintBounds;
             this.layoutBounds = layoutBounds;
+            this.firstGlyphX = firstGlyphX;
+            this.minGlyphX = minGlyphX;
         }
 
         static @NotNull Metrics createDefault() {
             return new Metrics(
                     new Rectangle2D.Float(Length.UNSPECIFIED_RAW, Length.UNSPECIFIED_RAW, 0, 0),
-                    new Rectangle2D.Float(Length.UNSPECIFIED_RAW, Length.UNSPECIFIED_RAW, 0, 0));
+                    new Rectangle2D.Float(Length.UNSPECIFIED_RAW, Length.UNSPECIFIED_RAW, 0, 0),
+                    Length.UNSPECIFIED_RAW, Float.POSITIVE_INFINITY);
         }
 
         void union(@NotNull Metrics metrics) {
+            if (Length.isUnspecified(firstGlyphX)) firstGlyphX = metrics.firstGlyphX;
+            minGlyphX = Math.min(minGlyphX, metrics.minGlyphX);
             if (Length.isUnspecified((float) paintBounds.getX())) {
                 paintBounds.setRect(metrics.paintBounds);
                 layoutBounds.setRect(metrics.layoutBounds);
@@ -61,11 +69,6 @@ class AbstractGlyphRun<T extends Shape> {
             }
             Rectangle2D.union(paintBounds, metrics.paintBounds, paintBounds);
             Rectangle2D.union(layoutBounds, metrics.layoutBounds, layoutBounds);
-        }
-
-        @NotNull
-        Metrics copy() {
-            return new Metrics(this.paintBounds, this.layoutBounds);
         }
     }
 

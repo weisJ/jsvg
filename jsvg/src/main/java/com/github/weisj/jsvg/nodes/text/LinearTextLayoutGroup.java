@@ -109,7 +109,9 @@ final class LinearTextLayoutGroup implements TextLayoutGroup {
         MutableGlyphRun glyphRun = new MutableGlyphRun();
         GlyphCursor cursor = createCursor(start);
         asSegment().appendTextShape(cursor, glyphRun, context);
-        double offset = textAnchorOffset(parent.textAnchor(context), glyphRun.metrics());
+        double offset = start == null
+                ? textAnchorOffset(parent.textAnchor(context), glyphRun.metrics())
+                : 0;
         if (GeometryUtil.approximatelyEqual(offset, 0)) {
             shape.append(glyphRun.shape(), false);
         } else {
@@ -122,7 +124,7 @@ final class LinearTextLayoutGroup implements TextLayoutGroup {
     private double textAnchorOffset(@NotNull TextAnchor textAnchor, @NotNull AbstractGlyphRun.Metrics metrics) {
         switch (textAnchor) {
             case Start:
-                return 0;
+                return Double.isNaN(metrics.firstGlyphX) ? 0 : metrics.minGlyphX - metrics.firstGlyphX;
             case Middle:
                 return metrics.layoutBounds.getWidth() / 2f;
             case End:
