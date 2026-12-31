@@ -21,10 +21,11 @@
  */
 package com.github.weisj.jsvg.parser.css.impl;
 
+import static com.github.weisj.jsvg.parser.css.impl.CssSyntax.*;
+
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -37,6 +38,7 @@ import com.github.weisj.jsvg.parser.css.data.DeclarationListItem;
 import com.github.weisj.jsvg.parser.css.data.NormalizedProperty;
 import com.github.weisj.jsvg.parser.css.data.Rule;
 import com.github.weisj.jsvg.parser.css.data.StyleRuleList;
+import com.github.weisj.jsvg.parser.css.data.Token;
 import com.github.weisj.jsvg.parser.css.impl.phase2basicparse.BasicParser;
 import com.github.weisj.jsvg.parser.css.impl.phase2basicparse.BasicParserInput;
 import com.github.weisj.jsvg.parser.css.impl.phase3ruleparse.CssNormalizer;
@@ -93,11 +95,12 @@ public final class FullCssParser implements CssParser {
         if (start == end) return true;
 
         int nameEnd = start;
-        while (nameEnd < end && isSimpleIdentChar(input.charAt(nameEnd)))
+        while (nameEnd < end && isIdentCodePoint(input.charAt(nameEnd)))
             nameEnd++;
         char first = input.charAt(start);
-        boolean validStart = isSimpleIdentStart(first)
-                || (first == '-' && start + 1 < end && isSimpleIdentStart(input.charAt(start + 1)));
+        int second = start + 1 < end ? input.charAt(start + 1) : -1;
+        int third = start + 2 < end ? input.charAt(start + 2) : -1;
+        boolean validStart = wouldStartIdentSequence(first, second, third);
         if (!validStart) return false;
 
         int colon = skipWhitespace(input, nameEnd, end);
@@ -107,20 +110,12 @@ public final class FullCssParser implements CssParser {
         for (int i = colon + 1; i < end; i++) {
             if (input.charAt(i) == '!') return false;
         }
-        String name = input.substring(start, nameEnd).toLowerCase(Locale.ENGLISH);
+        String name = normalizePropertyName(input.substring(start, nameEnd));
         if (name.equals("font")) return false;
 
         String value = input.substring(skipWhitespace(input, colon + 1, end), end);
         result.addAll(ShorthandExpander.expand(new Declaration(name, new LazyComponentValues(value), false)));
         return true;
-    }
-
-    private static boolean isSimpleIdentStart(char c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
-    }
-
-    private static boolean isSimpleIdentChar(char c) {
-        return isSimpleIdentStart(c) || (c >= '0' && c <= '9') || c == '-';
     }
 
     private static int endOfDeclaration(@NotNull String input, int start) {
@@ -129,9 +124,9 @@ public final class FullCssParser implements CssParser {
             char c = input.charAt(i);
             if (quote != 0) {
                 if (c == quote) quote = 0;
-            } else if (c == '"' || c == '\'') {
+            } else if (isQuote(c)) {
                 quote = c;
-            } else if (c == ';') {
+            } else if (isDeclarationTerminator(c)) {
                 return i;
             }
         }
@@ -143,35 +138,37 @@ public final class FullCssParser implements CssParser {
         char quote = 0;
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
-            if (c == '\\' || c >= 0x80 || (c < 0x20 && !isWhitespace(c))) return false;
+            if (c == '\\' || isNonAsciiCodePoint(c) || (isNonPrintable(c) && !isWhitespace(c))) return false;
             if (quote != 0) {
                 if (c == quote)
                     quote = 0;
-                else if (c == ';' || c == '\n' || c == '\r' || c == '\f') return false;
+                else if (isDeclarationTerminator(c) || isNewline(c)) return false;
                 continue;
             }
-            switch (c) {
-                case '"':
-                case '\'':
-                    // Inside an unquoted url() a quote doesn't start a string.
-                    if (depth != 0) return false;
-                    quote = c;
-                    break;
-                case '(':
+            if (isQuote(c)) {
+                // Inside an unquoted url() a quote doesn't start a string.
+                if (depth != 0) return false;
+                quote = c;
+                continue;
+            }
+            // Comments and at-rules require the full declaration parser.
+            if (c == '/' || c == '@') return false;
+            Token.Static punctuation = punctuation(c);
+            if (punctuation == null) continue;
+            switch (punctuation) {
+                case LEFT_PAREN:
                     depth++;
                     break;
-                case ')':
+                case RIGHT_PAREN:
                     if (--depth < 0) return false;
                     break;
-                case ';':
+                case SEMICOLON:
                     if (depth != 0) return false;
                     break;
-                case '/':
-                case '{':
-                case '}':
-                case '[':
-                case ']':
-                case '@':
+                case LEFT_BRACE:
+                case RIGHT_BRACE:
+                case LEFT_BRACKET:
+                case RIGHT_BRACKET:
                     return false;
                 default:
                     break;
@@ -185,10 +182,6 @@ public final class FullCssParser implements CssParser {
         while (i < to && isWhitespace(input.charAt(i)))
             i++;
         return i;
-    }
-
-    private static boolean isWhitespace(char c) {
-        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
     }
 
     @Override
