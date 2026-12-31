@@ -47,6 +47,7 @@ import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
@@ -239,7 +240,7 @@ class WptSvgTestSuite {
                 String name = base.relativize(path).toString().replace('\\', '/');
                 tests.add(DynamicTest.dynamicTest(name, () -> {
                     assumeTrue(!EXCLUDED.contains(name), "Known WPT reference mismatch: " + name);
-                    new WptSvgRefTest(path).execute();
+                    new WptSvgRefTest(path, "wpt-" + name).execute();
                 }));
             }
         }
@@ -374,7 +375,11 @@ class WptSvgTestSuite {
         }
     }
 
-    record WptSvgRefTest(@NotNull Path testFile) implements Executable {
+    record WptSvgRefTest(@NotNull Path testFile, @Nullable String diagnosticName) implements Executable {
+        WptSvgRefTest(@NotNull Path testFile) {
+            this(testFile, null);
+        }
+
         @Override
         public void execute() throws Throwable {
             Document document = read(testFile);
@@ -396,15 +401,12 @@ class WptSvgTestSuite {
             BufferedImage expected = render(referenceFile, referenceDocument);
             BufferedImage actual = render(testFile, document);
             Fuzzy fuzzy = Fuzzy.from(document);
-            assertTrue(fuzzy.matches(expected, actual),
-                    () -> "WPT fuzzy limits: " + fuzzy + "\n" + ImageComparison.compareImageRasterization(
-                            expected, actual, diagnosticName(), 0, 0));
-        }
-
-        private @NotNull String diagnosticName() {
-            String path = testFile.toString().replace('\\', '/');
-            int svg = path.lastIndexOf("/svg/");
-            return "wpt-" + (svg >= 0 ? path.substring(svg + 5) : testFile.getFileName());
+            assertTrue(fuzzy.matches(expected, actual), () -> {
+                String limits = "WPT fuzzy limits: " + fuzzy;
+                if (diagnosticName == null) return limits;
+                return limits + "\n" + ImageComparison.compareImageRasterization(
+                        expected, actual, diagnosticName, 0, 0);
+            });
         }
     }
 
