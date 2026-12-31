@@ -402,7 +402,11 @@ class ReSvgTestSuite {
     Collection<DynamicTest> filters_feTile() {
         return checkDirectory("filters/feTile", Set.of(
                 "simple-case.svg",
-                "with-subregion-2.svg"));
+                "with-subregion-2.svg",
+                // The resvg references round fractional-pixel tile and clip edges differently.
+                "with-region.svg",
+                "with-subregion-1.svg",
+                "with-subregion-3.svg"));
     }
 
     @TestFactory
