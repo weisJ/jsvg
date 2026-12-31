@@ -51,6 +51,7 @@ final class MarkerRenderer {
     private @Nullable PathIterator lookahead;
     private float closingTangentX;
     private float closingTangentY;
+    private boolean closed;
     private float dx;
     private float dy;
     private float firstTangentX;
@@ -81,9 +82,8 @@ final class MarkerRenderer {
         float dyIn = 0;
         float dxOut;
         float dyOut;
-        boolean closed = false;
         boolean firstSubpath = true;
-        boolean atSubpathStart = false;
+        SubpathPosition position = SubpathPosition.MID;
 
         Marker start = markerInfo.markerStart;
         Marker mid = markerInfo.markerMid;
@@ -121,10 +121,11 @@ final class MarkerRenderer {
                         nextMarkerType = MarkerOrientation.MarkerType.START;
                     }
                     firstSubpath = false;
-                    paintSubpathEnd(markerToPaintType, markerToPaint, xPaint, yPaint, closed);
+                    paintVertex(markerToPaintType, markerToPaint, xPaint, yPaint, dx, dy, 0, 0,
+                            SubpathPosition.END);
                     setFirstTangent(0, 0, true);
                     readClosingTangent(xStart, yStart, args);
-                    atSubpathStart = true;
+                    position = SubpathPosition.START;
                     closed = false;
                     markerToPaint = nextMarker;
                     markerToPaintType = nextMarkerType;
@@ -181,15 +182,15 @@ final class MarkerRenderer {
 
             boolean needToDeferPaintingDueToMissingTangent = dxOut == 0 && dyOut == 0 && dxIn == 0 && dyIn == 0;
             if (needToDeferPaintingDueToMissingTangent) {
-                pushPendingMarker(markerToPaintType, markerToPaint, xPaint, yPaint, atSubpathStart);
+                pushPendingMarker(markerToPaintType, markerToPaint, xPaint, yPaint, position);
             } else {
                 setFirstTangent(dxOut, dyOut, false);
                 setCurrentTangent(dxOut, dyOut);
-                paintVertex(markerToPaintType, markerToPaint, xPaint, yPaint, dx, dy, dxOut, dyOut, atSubpathStart);
+                paintVertex(markerToPaintType, markerToPaint, xPaint, yPaint, dx, dy, dxOut, dyOut, position);
                 setCurrentTangent(dxIn, dyIn);
             }
 
-            atSubpathStart = false;
+            position = SubpathPosition.MID;
             closed = type == PathIterator.SEG_CLOSE;
             markerToPaint = nextMarker;
             markerToPaintType = nextMarkerType;
@@ -197,7 +198,7 @@ final class MarkerRenderer {
         dx = dxIn;
         dy = dyIn;
         finishPendingMarkers();
-        paintSubpathEnd(markerToPaintType, markerToPaint, x, y, closed);
+        paintVertex(markerToPaintType, markerToPaint, x, y, dx, dy, 0, 0, SubpathPosition.END);
     }
 
     private static boolean hasAutomaticOrientation(@Nullable Marker marker) {
@@ -222,7 +223,7 @@ final class MarkerRenderer {
         float y = startY;
         float lastX = 0;
         float lastY = 0;
-        boolean closed = false;
+        boolean lookaheadClosed = false;
         while (!lookahead.isDone()) {
             int type = lookahead.currentSegment(args);
             if (type == PathIterator.SEG_MOVETO) break;
@@ -255,38 +256,49 @@ final class MarkerRenderer {
             }
             x = endX;
             y = endY;
-            closed = type == PathIterator.SEG_CLOSE;
+            lookaheadClosed = type == PathIterator.SEG_CLOSE;
             lookahead.next();
         }
-        if (closed) {
+        if (lookaheadClosed) {
             closingTangentX = lastX;
             closingTangentY = lastY;
         }
     }
 
     private void paintVertex(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
-            float x, float y, float dxIn, float dyIn, float dxOut, float dyOut, boolean atSubpathStart) {
-        if (atSubpathStart && (closingTangentX != 0 || closingTangentY != 0) && hasAutomaticOrientation(marker)) {
+            float x, float y, float dxIn, float dyIn, float dxOut, float dyOut, @NotNull SubpathPosition position) {
+        switch (position) {
+            case START:
+                paintSubpathStart(type, marker, x, y, dxIn, dyIn, dxOut, dyOut);
+                break;
+            case MID:
+                paintSingleMarker(markerInfo.node, context, output, type, marker, x, y, dxIn, dyIn, dxOut, dyOut);
+                break;
+            case END:
+                paintSubpathEnd(type, marker, x, y, dxIn, dyIn);
+                break;
+        }
+    }
+
+    private void paintSubpathStart(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
+            float x, float y, float dxIn, float dyIn, float dxOut, float dyOut) {
+        if ((closingTangentX != 0 || closingTangentY != 0) && hasAutomaticOrientation(marker)) {
             paintSingleMarker(markerInfo.node, context, output, type, marker, x, y,
                     closingTangentX, closingTangentY, dxOut, dyOut, true);
         } else {
-            paintMarker(type, marker, x, y, dxIn, dyIn, dxOut, dyOut);
+            paintSingleMarker(markerInfo.node, context, output, type, marker, x, y, dxIn, dyIn, dxOut, dyOut);
         }
     }
 
     private void paintSubpathEnd(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
-            float x, float y, boolean closed) {
+            float x, float y, float dxIn, float dyIn) {
         if (closed) {
             // The final vertex of a closed subpath joins the closing and opening segments.
-            paintMarker(MarkerOrientation.MarkerType.MID, marker, x, y, dx, dy, firstTangentX, firstTangentY);
+            paintSingleMarker(markerInfo.node, context, output, MarkerOrientation.MarkerType.MID, marker,
+                    x, y, dxIn, dyIn, firstTangentX, firstTangentY);
         } else {
-            paintMarker(type, marker, x, y, dx, dy, 0, 0);
+            paintSingleMarker(markerInfo.node, context, output, type, marker, x, y, dxIn, dyIn, 0, 0);
         }
-    }
-
-    private void paintMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
-            float x, float y, float dxIn, float dyIn, float dxOut, float dyOut) {
-        paintSingleMarker(markerInfo.node, context, output, type, marker, x, y, dxIn, dyIn, dxOut, dyOut);
     }
 
     private boolean hasPendingMarkers() {
@@ -294,9 +306,9 @@ final class MarkerRenderer {
     }
 
     private void pushPendingMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker,
-            float x, float y, boolean atSubpathStart) {
+            float x, float y, @NotNull SubpathPosition position) {
         if (pendingMarkers == null) pendingMarkers = new ArrayList<>();
-        pendingMarkers.add(new PendingMarker(type, marker, x, y, atSubpathStart));
+        pendingMarkers.add(new PendingMarker(type, marker, x, y, position));
     }
 
     private void setFirstTangent(float tangentX, float tangentY, boolean first) {
@@ -318,7 +330,7 @@ final class MarkerRenderer {
             float dyIn = dyBefore;
             for (PendingMarker pending : pendingMarkers) {
                 paintVertex(pending.type, pending.marker, pending.x, pending.y, dxIn, dyIn, dxBefore, dyBefore,
-                        pending.atSubpathStart);
+                        pending.position);
                 dxIn = tangentX;
                 dyIn = tangentY;
             }
@@ -340,21 +352,27 @@ final class MarkerRenderer {
         setCurrentTangent(hasTangent ? lastTangentX : 1, lastTangentY);
     }
 
+    private enum SubpathPosition {
+        START,
+        MID,
+        END
+    }
+
     private static final class PendingMarker {
         private final @Nullable MarkerOrientation.MarkerType type;
         private final @Nullable Marker marker;
         private final float x;
         private final float y;
 
-        private final boolean atSubpathStart;
+        private final @NotNull SubpathPosition position;
 
         private PendingMarker(@Nullable MarkerOrientation.MarkerType type, @Nullable Marker marker, float x, float y,
-                boolean atSubpathStart) {
+                @NotNull SubpathPosition position) {
             this.type = type;
             this.marker = marker;
             this.x = x;
             this.y = y;
-            this.atSubpathStart = atSubpathStart;
+            this.position = position;
         }
     }
 
