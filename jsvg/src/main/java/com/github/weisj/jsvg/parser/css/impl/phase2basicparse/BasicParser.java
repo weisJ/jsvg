@@ -21,7 +21,10 @@
  */
 package com.github.weisj.jsvg.parser.css.impl.phase2basicparse;
 
+import static com.github.weisj.jsvg.parser.css.impl.CssSyntax.normalizePropertyName;
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -128,7 +131,12 @@ public final class BasicParser {
     /** §5.3.10 Parse a list of component values. */
     public static @NotNull List<@NotNull ComponentValue> parseListOfComponentValues(@NotNull BasicParserInput input) {
         BasicParser parser = new BasicParser(input);
+        if (isEof(parser.componentValueCursor.peek())) return Collections.emptyList();
+        ComponentValue first = parser.componentValueCursor.next();
+        if (isEof(parser.componentValueCursor.peek())) return Collections.singletonList(first);
+
         List<ComponentValue> list = new ArrayList<>();
+        list.add(first);
         while (!isEof(parser.componentValueCursor.peek())) {
             list.add(parser.componentValueCursor.next());
         }
@@ -264,11 +272,6 @@ public final class BasicParser {
                 }
             }
         }
-    }
-
-    /** Property names are ASCII case-insensitive (CSS 2 §4.1.3), except custom properties (css-variables-1 §2). */
-    private static @NotNull String normalizePropertyName(@NotNull String name) {
-        return name.startsWith("--") ? name : name.toLowerCase(Locale.ENGLISH);
     }
 
     /**

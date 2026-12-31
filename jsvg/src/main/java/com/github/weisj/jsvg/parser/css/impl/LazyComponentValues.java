@@ -19,30 +19,40 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  *
  */
-package com.github.weisj.jsvg.parser.impl;
+package com.github.weisj.jsvg.parser.css.impl;
+
+import java.util.AbstractList;
+import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
 
-import com.github.weisj.jsvg.nodes.prototype.spec.Category;
-import com.github.weisj.jsvg.nodes.prototype.spec.ElementCategories;
+import com.github.weisj.jsvg.parser.css.data.ComponentValue;
+import com.github.weisj.jsvg.parser.css.impl.phase2basicparse.BasicParser;
+import com.github.weisj.jsvg.parser.css.impl.phase2basicparse.BasicParserInput;
 
-final class CategoryMetadata {
-    private final Category @NotNull [] categories;
-    private final boolean neverRendered;
+/** Component values of a CSS value, tokenized on first access since most declarations are never read. */
+final class LazyComponentValues extends AbstractList<ComponentValue> {
+    private final @NotNull String input;
+    private List<ComponentValue> values;
 
-    public CategoryMetadata(ElementCategories annotation) {
-        this.categories = annotation.value();
-        this.neverRendered = annotation.neverRendered();
+    LazyComponentValues(@NotNull String input) {
+        this.input = input;
     }
 
-    public boolean isNeverRendered() {
-        return neverRendered;
-    }
-
-    public boolean hasCategory(@NotNull Category category) {
-        for (Category c : categories) {
-            if (c == category) return true;
+    private @NotNull List<ComponentValue> values() {
+        if (values == null) {
+            values = BasicParser.parseListOfComponentValues(BasicParserInput.fromString(input));
         }
-        return false;
+        return values;
+    }
+
+    @Override
+    public ComponentValue get(int index) {
+        return values().get(index);
+    }
+
+    @Override
+    public int size() {
+        return values().size();
     }
 }

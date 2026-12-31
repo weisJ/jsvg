@@ -21,6 +21,8 @@
  */
 package com.github.weisj.jsvg.parser.css.impl.phase1lexer;
 
+import static com.github.weisj.jsvg.parser.css.impl.CssSyntax.*;
+
 import java.util.function.IntPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,6 +31,7 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.weisj.jsvg.parser.css.data.Token;
 import com.github.weisj.jsvg.parser.css.data.TokenType;
+import com.github.weisj.jsvg.parser.css.impl.CssSyntax;
 import com.github.weisj.jsvg.parser.css.impl.ParserException;
 import com.github.weisj.jsvg.parser.css.impl.phase0preprocessor.PreProcessor;
 
@@ -61,41 +64,31 @@ public final class Lexer {
         int c = look.peek(0);
 
         if (isWhitespace(c)) {
-            look.consumeWhile(Lexer::isWhitespace);
+            look.consumeWhile(CssSyntax::isWhitespace);
             return Token.Static.WHITESPACE;
         }
 
+        Token.Static punctuation = punctuation(c);
+        if (punctuation != null) {
+            look.advance();
+            return punctuation;
+        }
+
+        if (isQuote(c)) return consumeStringToken(c);
+
         switch (c) {
-            case '"':
-            case '\'':
-                return consumeStringToken(c);
             case '#':
                 return consumeHashOrDelim();
-            case '(':
-                look.advance();
-                return Token.Static.LEFT_PAREN;
-            case ')':
-                look.advance();
-                return Token.Static.RIGHT_PAREN;
             case '+':
                 if (wouldStartNumber(c, look.peek(1), look.peek(2))) return consumeNumericToken();
                 look.advance();
                 return new Token.Delim('+');
-            case ',':
-                look.advance();
-                return Token.Static.COMMA;
             case '-':
                 return consumeHyphenStart();
             case '.':
                 if (wouldStartNumber(c, look.peek(1), look.peek(2))) return consumeNumericToken();
                 look.advance();
                 return new Token.Delim('.');
-            case ':':
-                look.advance();
-                return Token.Static.COLON;
-            case ';':
-                look.advance();
-                return Token.Static.SEMICOLON;
             case '<':
                 if (look.peek(1) == '!' && look.peek(2) == '-' && look.peek(3) == '-') {
                     look.advance();
@@ -113,22 +106,10 @@ public final class Lexer {
                 }
                 look.advance();
                 return new Token.Delim('@');
-            case '[':
-                look.advance();
-                return Token.Static.LEFT_BRACKET;
             case '\\':
                 if (isValidEscapeStart(c, look.peek(1))) return consumeIdentLikeToken();
                 look.advance();
                 return new Token.Delim('\\');
-            case ']':
-                look.advance();
-                return Token.Static.RIGHT_BRACKET;
-            case '{':
-                look.advance();
-                return Token.Static.LEFT_BRACE;
-            case '}':
-                look.advance();
-                return Token.Static.RIGHT_BRACE;
             default:
                 if (isDigit(c)) return consumeNumericToken();
                 if (isIdentStart(c)) return consumeIdentLikeToken();
@@ -178,7 +159,7 @@ public final class Lexer {
 
             int first = look.peek(0);
             int second = look.peek(1);
-            if (first == '"' || first == '\'' || (isWhitespace(first) && (second == '"' || second == '\''))) {
+            if (isQuote(first) || (isWhitespace(first) && isQuote(second))) {
                 return new Token.Function(name);
             }
             return consumeUrlToken();
@@ -224,7 +205,7 @@ public final class Lexer {
     /** §4.3.6 Consume a url token (caller has consumed "url(" and any leading whitespace). */
     private @NotNull Token consumeUrlToken() {
         StringBuilder sb = new StringBuilder();
-        look.consumeWhile(Lexer::isWhitespace);
+        look.consumeWhile(CssSyntax::isWhitespace);
         while (true) {
             if (look.isEof()) return new Token.Url(sb.toString());
             int c = look.peek(0);
@@ -233,7 +214,7 @@ public final class Lexer {
                 return new Token.Url(sb.toString());
             }
             if (isWhitespace(c)) {
-                look.consumeWhile(Lexer::isWhitespace);
+                look.consumeWhile(CssSyntax::isWhitespace);
                 if (look.isEof()) return new Token.Url(sb.toString());
                 if (look.peek(0) == ')') {
                     look.advance();
@@ -242,7 +223,7 @@ public final class Lexer {
                 consumeBadUrlRemnants();
                 return Token.Static.BAD_URL;
             }
-            if (c == '"' || c == '\'' || c == '(' || isNonPrintable(c)) {
+            if (isQuote(c) || c == '(' || isNonPrintable(c)) {
                 consumeBadUrlRemnants();
                 return Token.Static.BAD_URL;
             }
@@ -281,21 +262,6 @@ public final class Lexer {
         }
         look.advance();
         return new String(Character.toChars(c));
-    }
-
-    /** §4.3.8 Check if two code points are a valid escape. */
-    private static boolean isValidEscapeStart(int first, int second) {
-        return first == '\\' && second != '\n';
-    }
-
-    /** §4.3.9 Check if three code points would start an ident sequence. */
-    private static boolean wouldStartIdentSequence(int first, int second, int third) {
-        if (first == '-') {
-            return isIdentStart(second) || second == '-' || isValidEscapeStart(second, third);
-        }
-        if (isIdentStart(first)) return true;
-        if (first == '\\') return isValidEscapeStart(first, second);
-        return false;
     }
 
     /** §4.3.10 Check if three code points would start a number. */
@@ -431,50 +397,6 @@ public final class Lexer {
             look.advance();
             return new Token.Delim('#');
         }
-    }
-
-    private static boolean isWhitespace(int c) {
-        return c == ' ' || c == '\t' || c == '\n';
-    }
-
-    private static boolean isDigit(int c) {
-        return c >= '0' && c <= '9';
-    }
-
-    private static boolean isHexDigit(int c) {
-        return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-    }
-
-    /** Returns -1 if not a valid hex digit */
-    private static int hexDigitToInt(int c) {
-        if (c >= '0' && c <= '9') {
-            return c - '0';
-        } else if (c >= 'a' && c <= 'f') {
-            return c - 'a' + 10;
-        } else if (c >= 'A' && c <= 'F') {
-            return c - 'A' + 10;
-        }
-        return -1;
-    }
-
-    private static boolean isLetter(int c) {
-        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-    }
-
-    private static boolean isIdentStart(int c) {
-        return isLetter(c) || isNonAsciiCodePoint(c) || c == '_';
-    }
-
-    private static boolean isNonAsciiCodePoint(int c) {
-        return c >= 0x80;
-    }
-
-    private static boolean isIdentCodePoint(int c) {
-        return isIdentStart(c) || isDigit(c) || c == '-';
-    }
-
-    private static boolean isNonPrintable(int c) {
-        return (c >= 0 && c <= 0x08) || c == 0x0B || (c >= 0x0E && c <= 0x1F) || c == 0x7F;
     }
 
     // This is the CSS number grammar; ASCII digits and its explicit structure are intentional.
