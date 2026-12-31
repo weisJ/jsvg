@@ -250,13 +250,13 @@ public class StyleRuleMatcher {
             testRules = attributeRules.dashMatchCs.get(name);
             if (testRules != null) {
                 int dashIndex = value.indexOf('-');
-                String language = dashIndex != -1 ? value.substring(0, dashIndex) : value;
+                String language = dashIndex < 0 ? value : value.substring(0, dashIndex);
                 consumer.accept(testRules.getOrDefault(language, Collections.emptyList()));
             }
             testRules = attributeRules.dashMatchCi.get(name);
             if (testRules != null) {
                 int dashIndex = valueLc.indexOf('-');
-                String languageLc = dashIndex != -1 ? valueLc.substring(0, dashIndex) : valueLc;
+                String languageLc = dashIndex < 0 ? valueLc : valueLc.substring(0, dashIndex);
                 consumer.accept(testRules.getOrDefault(languageLc, Collections.emptyList()));
             }
 

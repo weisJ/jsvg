@@ -40,9 +40,9 @@ class FeDisplacementMapTest {
     @TestFactory
     Stream<DynamicTest> referenceImages() {
         return Stream.of("vectors", "sourceAlpha", "mapSubregion", "offsetSourceAlpha")
-                .flatMap(name -> (!name.equals("vectors")
-                        ? Stream.of(false, true)
-                        : Stream.of(false))
+                .flatMap(name -> (name.equals("vectors")
+                        ? Stream.of(false)
+                        : Stream.of(false, true))
                         .map(partial -> DynamicTest.dynamicTest(name + (partial ? " repaint" : ""), () -> {
                             Rectangle clip = name.equals("offsetSourceAlpha")
                                     ? new Rectangle(40, 10, 12, 20)

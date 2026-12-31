@@ -101,9 +101,7 @@ public final class SVGDocumentBuilder {
     }
 
     public boolean startElement(@NotNull String tagName, @NotNull Map<@NotNull String, @NotNull String> attributes) {
-        ParsedElementAnnotated parentElementAnnotated = !currentNodeStack.isEmpty()
-                ? currentNodeStack.peek()
-                : null;
+        ParsedElementAnnotated parentElementAnnotated = currentNodeStack.peek();
         ParsedElement parentElement = parentElementAnnotated != null ? parentElementAnnotated.element : null;
 
         if (parentElement != null) flushText(parentElement, true);

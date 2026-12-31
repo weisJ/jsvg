@@ -143,7 +143,7 @@ public final class Pattern extends BaseInnerViewContainer implements SVGPaint, S
     private @Nullable Pattern parseTemplate(@NotNull AttributeNode attributeNode) {
         Pattern template =
                 attributeNode.getElementByHref(Pattern.class, attributeNode.getHref(), ElementRelation.TEMPLATE);
-        return template != this ? template : null;
+        return template == this ? null : template;
     }
 
     private @NotNull Pattern patternProvidingChildren() {

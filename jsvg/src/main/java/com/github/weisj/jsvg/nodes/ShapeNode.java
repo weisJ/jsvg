@@ -162,7 +162,7 @@ public abstract class ShapeNode extends RenderableSVGNode
         if (context.strokePaint() == PredefinedPaints.NONE) return null;
         BasicStroke stroke = StrokeResolver.resolveUndashed(context.measureContext(),
                 RenderContextAccessor.instance().strokeContext(context));
-        return stroke.getLineWidth() != 0 ? stroke : null;
+        return stroke.getLineWidth() == 0 ? null : stroke;
     }
 
     private @NotNull Shape strokeBoxShape(@NotNull RenderContext context, @NotNull BasicStroke stroke,

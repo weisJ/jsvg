@@ -161,7 +161,7 @@ abstract class AbstractGradient<Self extends AbstractGradient<Self>> extends Con
     private @Nullable AbstractGradient<?> parseTemplate(@NotNull AttributeNode attributeNode) {
         AbstractGradient<?> template = attributeNode.getElementByHref(AbstractGradient.class, attributeNode.getHref(),
                 ElementRelation.TEMPLATE);
-        return template != this ? template : null;
+        return template == this ? null : template;
     }
 
     protected abstract void buildGradient(@NotNull AttributeNode attributeNode, @Nullable Self template);

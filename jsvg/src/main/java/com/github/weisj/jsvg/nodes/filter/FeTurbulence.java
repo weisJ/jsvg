@@ -213,28 +213,28 @@ public final class FeTurbulence extends AbstractFilterPrimitive {
             if ((i & 0xFFFFFF00) == 0) {
                 j = i << 16;
             } else {
-                j = ((i & 0x80000000) != 0) ? 0 : 0xFF0000;
+                j = i >= 0 ? 0xFF0000 : 0;
             }
 
             i = (int) channels[1];
             if ((i & 0xFFFFFF00) == 0) {
                 j |= i << 8;
             } else {
-                j |= ((i & 0x80000000) != 0) ? 0 : 0xFF00;
+                j |= i >= 0 ? 0xFF00 : 0;
             }
 
             i = (int) channels[2];
             if ((i & 0xFFFFFF00) == 0) {
                 j |= i;
             } else {
-                j |= ((i & 0x80000000) != 0) ? 0 : 0xFF;
+                j |= i >= 0 ? 0xFF : 0;
             }
 
             i = (int) channels[3];
             if ((i & 0xFFFFFF00) == 0) {
                 j |= i << 24;
             } else {
-                j |= ((i & 0x80000000) != 0) ? 0 : 0xFF000000;
+                j |= i >= 0 ? 0xFF000000 : 0;
             }
 
             return j;
