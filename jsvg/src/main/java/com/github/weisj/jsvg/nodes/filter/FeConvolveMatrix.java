@@ -355,46 +355,53 @@ public final class FeConvolveMatrix extends AbstractConvolveFilter {
             int destinationStride = ImageUtil.getINT_RGBA_ScanlineStride(destination);
 
             boolean integralSampling = stepX == 1 && stepY == 1;
+            int sourceWidth = image.getWidth();
+            int sourceHeight = image.getHeight();
             int destinationIndex = destinationOffset;
             for (int y = 0; y < resultRegion.height; y++) {
                 int centerY = resultRegion.y + y;
                 for (int x = 0; x < resultRegion.width; x++) {
                     int centerX = resultRegion.x + x;
-                    int center = sourcePixels[sourceOffset + centerY * sourceStride + centerX];
-                    double alpha = 0;
-                    double red = 0;
-                    double green = 0;
-                    double blue = 0;
-                    for (int row = 0; row < orderY; row++) {
-                        double sampleY = centerY + (row - targetY) * stepY;
-                        for (int column = 0; column < orderX; column++) {
-                            double sampleX = centerX + (column - targetX) * stepX;
-                            int sample = integralSampling
-                                    ? sourcePixels[sourceOffset + (int) sampleY * sourceStride + (int) sampleX]
-                                    : bilinearSample(sourcePixels, sourceOffset, sourceStride,
-                                            image.getWidth(), image.getHeight(), sampleX, sampleY);
-                            float weight = kernel[(orderY - 1 - row) * orderX + orderX - 1 - column];
-                            int sampleAlpha = sample >>> 24;
-                            alpha += sampleAlpha * weight;
-                            if (preserveAlpha) {
-                                if (sampleAlpha != 0) {
-                                    red += ((sample >>> 16) & 0xff) * (255.0 / sampleAlpha) * weight;
-                                    green += ((sample >>> 8) & 0xff) * (255.0 / sampleAlpha) * weight;
-                                    blue += (sample & 0xff) * (255.0 / sampleAlpha) * weight;
-                                }
-                            } else {
-                                red += ((sample >>> 16) & 0xff) * weight;
-                                green += ((sample >>> 8) & 0xff) * weight;
-                                blue += (sample & 0xff) * weight;
-                            }
-                        }
-                    }
-                    destinationPixels[destinationIndex++] = resultPixel(
-                            alpha, red, green, blue, center >>> 24);
+                    destinationPixels[destinationIndex++] = convolvePixel(sourcePixels, sourceOffset, sourceStride,
+                            sourceWidth, sourceHeight, centerX, centerY, integralSampling);
                 }
                 destinationIndex += destinationStride - resultRegion.width;
             }
             return result;
+        }
+
+        private int convolvePixel(int @NotNull [] sourcePixels, int sourceOffset, int sourceStride,
+                int sourceWidth, int sourceHeight, int centerX, int centerY, boolean integralSampling) {
+            int center = sourcePixels[sourceOffset + centerY * sourceStride + centerX];
+            double alpha = 0;
+            double red = 0;
+            double green = 0;
+            double blue = 0;
+            for (int row = 0; row < orderY; row++) {
+                double sampleY = centerY + (row - targetY) * stepY;
+                for (int column = 0; column < orderX; column++) {
+                    double sampleX = centerX + (column - targetX) * stepX;
+                    int sample = integralSampling
+                            ? sourcePixels[sourceOffset + (int) sampleY * sourceStride + (int) sampleX]
+                            : bilinearSample(sourcePixels, sourceOffset, sourceStride,
+                                    sourceWidth, sourceHeight, sampleX, sampleY);
+                    float weight = kernel[(orderY - 1 - row) * orderX + orderX - 1 - column];
+                    int sampleAlpha = sample >>> 24;
+                    alpha += sampleAlpha * weight;
+                    if (preserveAlpha) {
+                        if (sampleAlpha != 0) {
+                            red += ((sample >>> 16) & 0xff) * (255.0 / sampleAlpha) * weight;
+                            green += ((sample >>> 8) & 0xff) * (255.0 / sampleAlpha) * weight;
+                            blue += (sample & 0xff) * (255.0 / sampleAlpha) * weight;
+                        }
+                    } else {
+                        red += ((sample >>> 16) & 0xff) * weight;
+                        green += ((sample >>> 8) & 0xff) * weight;
+                        blue += (sample & 0xff) * weight;
+                    }
+                }
+            }
+            return resultPixel(alpha, red, green, blue, center >>> 24);
         }
 
         private int convolveConstant(int premultipliedArgb) {
