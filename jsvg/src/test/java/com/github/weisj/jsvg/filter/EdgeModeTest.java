@@ -345,7 +345,7 @@ class EdgeModeTest {
 
     private static boolean hasBlurOnAxis(String deviation, int axis) {
         String[] values = deviation.split(" ");
-        String value = values.length == 1 ? values[0] : values[axis];
+        String value = values[values.length == 1 ? 0 : axis];
         return Double.parseDouble(value) > 0;
     }
 
