@@ -377,6 +377,8 @@ public final class AttributeParser {
 
     private Length @Nullable [] parseTransformLengths(TransformPart.@NotNull TransformType type,
             @NotNull String @NotNull [] values) {
+        if (values.length == 0) return null;
+
         Length[] lengths;
         switch (type) {
             case MATRIX:

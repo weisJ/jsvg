@@ -191,6 +191,9 @@ class AttributeParserTest {
 
         Assertions.assertNull(parseTokens("none"));
         Assertions.assertNull(parser.parseTransform("none"));
+        Assertions.assertNull(parser.parseTransform("translate()"));
+        Assertions.assertNull(parser.parseTransform("translateX()"));
+        Assertions.assertNull(parser.parseTransform("translateY()"));
         Assertions.assertNull(parseTokens("rotate()"));
         Assertions.assertNull(parseTokens("frobnicate(1)"));
     }
