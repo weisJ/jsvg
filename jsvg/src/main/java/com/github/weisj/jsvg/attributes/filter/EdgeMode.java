@@ -330,25 +330,35 @@ public enum EdgeMode {
     private static void paintMirroredEdges(@NotNull Graphics2D graphics, @NotNull BufferedImage image,
             @NotNull Rectangle sourceBounds, @NotNull Axis axis) {
         if (axis == Axis.Horizontal) {
-            int top = Math.max(0, sourceBounds.y);
-            int bottom = Math.min(image.getHeight(), sourceBounds.y + sourceBounds.height);
-            if (top >= bottom) return;
-            for (int x = 0; x < image.getWidth(); x++) {
-                if (x >= sourceBounds.x && x < sourceBounds.x + sourceBounds.width) continue;
-                int sourceX = mirroredCoordinate(x, sourceBounds.x, sourceBounds.width);
-                graphics.drawImage(image, x, top, x + 1, bottom,
-                        sourceX, top, sourceX + 1, bottom, null);
-            }
+            paintMirroredColumns(graphics, image, sourceBounds);
         } else {
-            int left = Math.max(0, sourceBounds.x);
-            int right = Math.min(image.getWidth(), sourceBounds.x + sourceBounds.width);
-            if (left >= right) return;
-            for (int y = 0; y < image.getHeight(); y++) {
-                if (y >= sourceBounds.y && y < sourceBounds.y + sourceBounds.height) continue;
-                int sourceY = mirroredCoordinate(y, sourceBounds.y, sourceBounds.height);
-                graphics.drawImage(image, left, y, right, y + 1,
-                        left, sourceY, right, sourceY + 1, null);
-            }
+            paintMirroredRows(graphics, image, sourceBounds);
+        }
+    }
+
+    private static void paintMirroredColumns(@NotNull Graphics2D graphics, @NotNull BufferedImage image,
+            @NotNull Rectangle sourceBounds) {
+        int top = Math.max(0, sourceBounds.y);
+        int bottom = Math.min(image.getHeight(), sourceBounds.y + sourceBounds.height);
+        if (top >= bottom) return;
+        for (int x = 0; x < image.getWidth(); x++) {
+            if (x >= sourceBounds.x && x < sourceBounds.x + sourceBounds.width) continue;
+            int sourceX = mirroredCoordinate(x, sourceBounds.x, sourceBounds.width);
+            graphics.drawImage(image, x, top, x + 1, bottom,
+                    sourceX, top, sourceX + 1, bottom, null);
+        }
+    }
+
+    private static void paintMirroredRows(@NotNull Graphics2D graphics, @NotNull BufferedImage image,
+            @NotNull Rectangle sourceBounds) {
+        int left = Math.max(0, sourceBounds.x);
+        int right = Math.min(image.getWidth(), sourceBounds.x + sourceBounds.width);
+        if (left >= right) return;
+        for (int y = 0; y < image.getHeight(); y++) {
+            if (y >= sourceBounds.y && y < sourceBounds.y + sourceBounds.height) continue;
+            int sourceY = mirroredCoordinate(y, sourceBounds.y, sourceBounds.height);
+            graphics.drawImage(image, left, y, right, y + 1,
+                    left, sourceY, right, sourceY + 1, null);
         }
     }
 
