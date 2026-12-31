@@ -75,7 +75,8 @@ public final class StrokeResolver {
     private static @NotNull BasicStroke resolveInfiniteDashes(@NotNull BasicStroke solidStroke,
             Length @NotNull [] dashPattern, @NotNull MeasureContext measureContext) {
         for (int i = 0; i < dashPattern.length; i++) {
-            if (!(dashPattern[i].resolve(measureContext) > 0)) continue;
+            float dash = dashPattern[i].resolve(measureContext);
+            if (Float.isNaN(dash) || dash <= 0) continue;
             if (i % 2 == 0) return solidStroke;
             // Keep the initial zero-length dash for its cap. Use a finite gap that cannot repeat
             // on a renderable path, since Java2D cannot rasterize infinite dash lengths.
